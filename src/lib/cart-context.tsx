@@ -29,6 +29,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY)
+      // localStorage só existe após o mount; ler no render causaria hydration mismatch.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       if (raw) setItems(JSON.parse(raw))
     } catch {
       // ignore malformed/blocked storage, cart just starts empty
