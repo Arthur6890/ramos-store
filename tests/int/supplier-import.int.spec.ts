@@ -129,26 +129,17 @@ describe('planImport', () => {
   it('atualiza camisa existente pelo supplierId', () => {
     const plan = planImport(catalog([model('m1', 'Camisa Flamengo Home 2026/27 - Retrô')]), {
       clubs: [{ id: 7, name: 'Flamengo' }],
-      jerseys: [{ id: 50, supplierId: 'm1', club: 'Flamengo', edition: 'away', fitLine: 'mens', season: '2020' }],
+      jerseys: [{ id: 50, supplierId: 'm1' }],
     })
     expect(plan.jerseys[0]).toMatchObject({ action: 'update', existingId: 50, data: { price: 160 } })
   })
 
-  it('atualiza camisa antiga sem supplierId pela chave natural, uma única vez', () => {
-    const plan = planImport(
-      catalog([
-        model('a', 'Camisa Flamengo Home 2026/27 - Versão Torcedor'),
-        model('b', 'Camisa Flamengo Home 2026/27 Jogador'),
-      ]),
-      {
-        clubs: [{ id: 7, name: 'Flamengo' }],
-        jerseys: [{ id: 50, supplierId: null, club: 'Flamengo', edition: 'home', fitLine: 'mens', season: '2026/27' }],
-      },
-    )
-    expect(plan.jerseys.map((j) => [j.supplierId, j.action, j.action === 'skip' ? undefined : j.existingId])).toEqual([
-      ['a', 'update', 50],
-      ['b', 'create', undefined],
-    ])
+  it('não mexe em camisa cadastrada à mão (sem supplierId), mesmo parecida', () => {
+    const plan = planImport(catalog([model('a', 'Camisa Flamengo Home 2026/27 - Versão Torcedor')]), {
+      clubs: [{ id: 7, name: 'Flamengo' }],
+      jerseys: [{ id: 50, supplierId: null }],
+    })
+    expect(plan.jerseys[0]).toMatchObject({ action: 'create', supplierId: 'a' })
   })
 })
 

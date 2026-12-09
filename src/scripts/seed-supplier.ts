@@ -4,7 +4,7 @@
  *   npm run seed:supplier -- --file data/catalog.json --dry-run   # só gera o relatório CSV
  *   npm run seed:supplier -- --file data/catalog.json             # grava no banco do DATABASE_URL
  *
- * Upsert pelo supplierId (camisas antigas sem supplierId: clube + edição + linha + temporada).
+ * Upsert pelo supplierId; camisas cadastradas à mão (sem supplierId) não são tocadas.
  * Imagens e escudos só são enviados na criação.
  */
 import fs from 'node:fs/promises'
@@ -69,18 +69,10 @@ async function uploadImage(payload: Payload, url: string, alt: string): Promise<
 
 async function loadExisting(payload: Payload): Promise<ExistingData> {
   const clubs = await payload.find({ collection: 'clubs', pagination: false, depth: 0 })
-  const clubName = new Map(clubs.docs.map((c) => [c.id, c.name]))
   const jerseys = await payload.find({ collection: 'jerseys', pagination: false, depth: 0 })
   return {
     clubs: clubs.docs.map((c) => ({ id: c.id, name: c.name })),
-    jerseys: jerseys.docs.map((j) => ({
-      id: j.id,
-      supplierId: j.supplierId,
-      club: clubName.get(typeof j.club === 'object' ? j.club.id : j.club) ?? '',
-      edition: j.edition,
-      fitLine: j.fitLine,
-      season: j.season ?? '',
-    })),
+    jerseys: jerseys.docs.map((j) => ({ id: j.id, supplierId: j.supplierId })),
   }
 }
 

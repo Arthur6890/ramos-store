@@ -59,8 +59,8 @@ Objetivo: cara de loja profissional de camisas de time, respeitando ADR-0003 (MU
 - Tamanho especial: opção no seletor + campo "Qual tamanho?" → vai na mensagem do WhatsApp.
 - Nome da Jersey = nome do fornecedor, sem "- Versão Torcedor".
 - Nova edição "Especial" (Centenário, goleiro, comemorativas) — migração no campo `edition`.
-- Preço sempre pela regra da loja, nunca o do fornecedor. Infantil do fornecedor = kit = R$150 (110+40). Retrô = R$160. Camisas já cadastradas com R$100 são atualizadas para a regra nova.
-- Produtos "Versão Jogador" do fornecedor são pulados (é opção do cliente); se só existir a versão jogador, entra como camisa normal.
+- Preço sempre pela regra da loja, nunca o do fornecedor. Infantil do fornecedor = kit = R$150 (110+40). Retrô = R$160. - Upsert só pelo `supplierId`. As 8 camisas do Cruzeiro cadastradas à mão (sem `supplierId`, edições inconsistentes) são apagadas e substituídas pelas do fornecedor; a tentativa de casar por clube + edição + linha + temporada trocava camisas erradas (ex.: goleiro virava "Third").
+- Produtos "Versão Jogador" do fornecedor são pulados (é opção do cliente); se só existir a versão jogador, entra como camisa normal. Não implementado: o catálogo de 2026-12-09 não tem nenhum produto "Jogador".
 - Escudos dos clubes vêm do fornecedor.
 - Todos os clubes listados pelo fornecedor (+ 53 seleções) entram, mesmo sem camisa. Na loja, clube sem camisa mostra card "Sob consulta" que abre o WhatsApp com "Oi! Vocês têm camisa do <clube>?" (visual na Fase 2).
 - Fluxo: simulação com relatório CSV (criar/atualizar/pulado+motivo) → Arthur revisa → banco local → produção.

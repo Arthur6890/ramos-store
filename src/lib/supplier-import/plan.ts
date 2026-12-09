@@ -24,14 +24,8 @@ type Id = number
 
 export type ExistingData = {
   clubs: { id: Id; name: string }[]
-  jerseys: {
-    id: Id
-    supplierId?: string | null
-    club: string
-    edition: string
-    fitLine: string
-    season: string
-  }[]
+  // Só o supplierId identifica uma camisa: as cadastradas à mão não são tocadas.
+  jerseys: { id: Id; supplierId?: string | null }[]
 }
 
 export type ClubPlan = {
@@ -123,8 +117,6 @@ export function planImport(catalog: SupplierCatalog, existing: ExistingData): Im
   )
 
   const bySupplierId = new Map(existing.jerseys.filter((j) => j.supplierId).map((j) => [j.supplierId!, j]))
-  const legacy = existing.jerseys.filter((j) => !j.supplierId)
-  const claimed = new Set<Id>()
 
   const jerseys = models.map((m): JerseyPlan => {
     const clubName = clubOfTeam.get(m.teamId) ?? '?'
@@ -156,18 +148,8 @@ export function planImport(catalog: SupplierCatalog, existing: ExistingData): Im
       imageUrl: absolute(m.image),
     }
 
-    const match =
-      bySupplierId.get(m.id) ??
-      legacy.find(
-        (j) =>
-          !claimed.has(j.id) &&
-          normalize(j.club) === normalize(club.name) &&
-          j.edition === data.edition &&
-          j.fitLine === data.fitLine &&
-          j.season === data.season,
-      )
+    const match = bySupplierId.get(m.id)
     if (match) {
-      claimed.add(match.id)
       return { action: 'update', supplierId: m.id, club: club.name, reason: '', data, existingId: match.id }
     }
     return { action: 'create', supplierId: m.id, club: club.name, reason: '', data }
