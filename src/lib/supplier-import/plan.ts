@@ -78,7 +78,8 @@ const SIZES: Record<FitLine, JerseyData['sizes']> = {
   kids: ['Infantil'],
 }
 
-const OUT_OF_SCOPE_LEAGUES = new Set(['f1374d47-a28e-4e28-91d1-495d0672bb5b']) // Alternativos
+// "Alternativos" no fornecedor são clubes de ligas que ele não separa (Ajax, Celtic, Al-Nassr...).
+const LEAGUE_RENAMES: Record<string, string> = { 'f1374d47-a28e-4e28-91d1-495d0672bb5b': 'Outros' }
 
 export const normalize = (s: string) =>
   s
@@ -94,7 +95,7 @@ const withoutLongSleeve = (name: string) => normalize(name.replace(/Manga Longa/
 
 export function planImport(catalog: SupplierCatalog, existing: ExistingData): ImportPlan {
   const { leagues, teams, models } = catalog.data
-  const leagueName = new Map(leagues.map((l) => [l.id, l.name]))
+  const leagueName = new Map(leagues.map((l) => [l.id, LEAGUE_RENAMES[l.id] ?? l.name]))
   const existingClubs = new Map(existing.clubs.map((c) => [normalize(c.name), c]))
 
   // Clubes: um por nome corrigido/normalizado (o fornecedor tem times duplicados).
@@ -106,7 +107,7 @@ export function planImport(catalog: SupplierCatalog, existing: ExistingData): Im
     const key = normalize(fixed)
     clubOfTeam.set(team.id, fixed)
     const league = leagueName.get(team.league)
-    if (!league || OUT_OF_SCOPE_LEAGUES.has(team.league)) continue
+    if (!league) continue
     teamsInScope.add(team.id)
     if (clubs.has(key)) continue
     const found = existingClubs.get(key)

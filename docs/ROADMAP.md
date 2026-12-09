@@ -54,7 +54,7 @@ Objetivo: cara de loja profissional de camisas de time, respeitando ADR-0003 (MU
 - Tamanhos no site: até XG. Acima disso, o cliente consulta a disponibilidade pelo WhatsApp.
 - Clubes: eu gero a lista completa da temporada atual por liga e o Arthur corta o que não vende.
 - Fonte principal: site do fornecedor (catalogooesportivo.online). Fornecedor autorizou o uso de fotos e dados, mas não manda planilha: o script lê o site. A convenção de pastas fica só para o que faltar lá.
-- Do fornecedor importamos só camisas (torcedor, retrô, feminina, infantil). Kit Regata, Kit Treino, Conjuntos e Alternativos ficam de fora por enquanto.
+- Do fornecedor importamos só camisas (torcedor, retrô, feminina, infantil). Kit Regata, Kit Treino e Conjuntos ficam de fora por enquanto. Os times de "Alternativos" (Ajax, Celtic, Al-Nassr...) entram na liga "Outros".
 - Importação por comando manual, re-executável (upsert). Sem sincronização automática.
 - Tamanho especial: opção no seletor + campo "Qual tamanho?" → vai na mensagem do WhatsApp.
 - Nome da Jersey = nome do fornecedor, sem "- Versão Torcedor".

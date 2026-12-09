@@ -70,10 +70,21 @@ describe('planImport', () => {
     expect(dataOf(plan.jerseys[1])?.price).toBe(150)
   })
 
-  it('ignora times de Alternativos sem criar o clube', () => {
+  it('importa times de Alternativos na liga Outros', () => {
     const plan = planImport(
-      catalog([model('m1', 'Camisa Lakers Home 2026', 't-alt')], [
-        { id: 't-alt', name: 'Lakers', league: ALTERNATIVOS, logo: '', active: true },
+      catalog([model('m1', 'Camisa Ajax Home 2026/27 - Versão Torcedor', 't-alt')], [
+        { id: 't-alt', name: 'Ajax', league: ALTERNATIVOS, logo: '', active: true },
+      ]),
+      empty,
+    )
+    expect(plan.clubs[1]).toEqual({ action: 'create', name: 'Ajax', league: 'Outros', logoUrl: '' })
+    expect(plan.jerseys[0]).toMatchObject({ action: 'create', club: 'Ajax' })
+  })
+
+  it('ignora times de liga desconhecida sem criar o clube', () => {
+    const plan = planImport(
+      catalog([model('m1', 'Camisa Lakers Home 2026', 't-x')], [
+        { id: 't-x', name: 'Lakers', league: 'nba', logo: '', active: true },
       ]),
       empty,
     )
