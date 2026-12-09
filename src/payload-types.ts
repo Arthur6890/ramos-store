@@ -196,21 +196,25 @@ export interface Jersey {
   name: string;
   club: number | Club;
   fitLine: 'mens' | 'womens' | 'kids';
-  edition: 'home' | 'away' | 'third';
+  edition: 'home' | 'away' | 'third' | 'especial';
   /**
-   * Ex: "2024/25"
+   * Ex: "2024/25". Vazio quando o fornecedor não informa.
    */
-  season: string;
+  season?: string | null;
   /**
    * Preço em R$, fixo para todos os tamanhos.
    */
   price: number;
-  sizes: ('PP' | 'P' | 'M' | 'G' | 'GG' | 'XG')[];
+  sizes: ('PP' | 'P' | 'M' | 'G' | 'GG' | 'XG' | 'Infantil')[];
   images: {
     image: number | Media;
     id?: string | null;
   }[];
   description?: string | null;
+  /**
+   * Id do modelo no catálogo do fornecedor (preenchido pelo seed:supplier).
+   */
+  supplierId?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -407,6 +411,7 @@ export interface JerseysSelect<T extends boolean = true> {
         id?: T;
       };
   description?: T;
+  supplierId?: T;
   updatedAt?: T;
   createdAt?: T;
 }
