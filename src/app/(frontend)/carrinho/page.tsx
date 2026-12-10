@@ -33,7 +33,8 @@ export default function CarrinhoPage() {
         body: JSON.stringify({
           customerName,
           items: items.map((item) => ({
-            jersey: item.jerseyId,
+            // The relationship field validates numeric ids; the cart stores them as strings.
+            jersey: Number(item.jerseyId),
             size: item.size,
             quantity: item.quantity,
             priceAtOrder: item.unitPrice,
@@ -44,7 +45,10 @@ export default function CarrinhoPage() {
       if (!res.ok) {
         const body = await res.json().catch(() => null)
         console.error('Falha ao registrar o pedido:', res.status, body)
-        throw new Error('Falha ao registrar o pedido')
+        // The server refused the cart itself, so retrying won't help.
+        setError('Não deu para registrar este pedido. Chame a gente no WhatsApp que a gente resolve.')
+        setSubmitting(false)
+        return
       }
 
       const message = buildOrderMessage(customerName, items, totalPrice)

@@ -17,17 +17,27 @@ import styles from './home.module.scss'
 // the admin never shows up until the next deploy.
 export const dynamic = 'force-dynamic'
 
+const HERO_CLUB = 'Cruzeiro'
+
 export default async function HomePage() {
   const payload = await getPayloadClient()
 
   const [current, latest, clubs, testimonials] = await Promise.all([
-    // The hero shows a jersey from the current season when there is one.
+    // The hero shows the newest Cruzeiro shirt (the store's own club), current home kit.
     payload.find({
       collection: 'jerseys',
       depth: 2,
       limit: 1,
-      where: { and: [{ season: { like: String(new Date().getFullYear()) } }, { fitLine: { equals: 'mens' } }] },
-      sort: '-createdAt',
+      where: {
+        and: [
+          { 'club.name': { equals: HERO_CLUB } },
+          { fitLine: { equals: 'mens' } },
+          { edition: { equals: 'home' } },
+          // Base price keeps retrô and long-sleeve variants out of the hero.
+          { price: { equals: BASE_PRICE } },
+        ],
+      },
+      sort: '-season',
     }),
     // Imports land club by club, so scan ids only and keep one jersey per club.
     payload.find({ collection: 'jerseys', depth: 0, pagination: false, sort: '-createdAt', select: { club: true } }),

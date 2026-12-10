@@ -1,3 +1,4 @@
+import { redirect } from 'next/navigation'
 import type { Where } from 'payload'
 
 import { AskUs } from '@/components/AskUs'
@@ -13,7 +14,13 @@ import styles from './catalogo.module.scss'
 const PAGE_SIZE = 24
 
 type CatalogoPageProps = {
-  searchParams: Promise<{ club?: string; fitLine?: string; league?: string; q?: string; page?: string }>
+  searchParams: Promise<{
+    club?: string
+    fitLine?: string
+    league?: string
+    q?: string
+    page?: string
+  }>
 }
 
 export default async function CatalogoPage({ searchParams }: CatalogoPageProps) {
@@ -38,7 +45,9 @@ export default async function CatalogoPage({ searchParams }: CatalogoPageProps) 
 
   let clubIdsInScope = allClubs.map((c) => String(c.id))
   if (selectedLeagues.length) {
-    clubIdsInScope = allClubs.filter((c) => selectedLeagues.includes(c.league)).map((c) => String(c.id))
+    clubIdsInScope = allClubs
+      .filter((c) => selectedLeagues.includes(c.league))
+      .map((c) => String(c.id))
   }
   if (selectedClubIds.length) {
     clubIdsInScope = clubIdsInScope.filter((id) => selectedClubIds.includes(id))
@@ -66,8 +75,19 @@ export default async function CatalogoPage({ searchParams }: CatalogoPageProps) 
     sort: ['-season', 'name'],
   })
 
+  if (result.totalDocs > 0 && page > result.totalPages) {
+    // A stale shared link past the last page goes to the last page instead of an empty grid.
+    const next = new URLSearchParams(
+      Object.entries(params).filter((e): e is [string, string] => typeof e[1] === 'string'),
+    )
+    next.set('page', String(result.totalPages))
+    redirect(`/catalogo?${next.toString()}`)
+  }
+
   const cards = result.docs.map(toCardData)
-  const filtered = Boolean(q || selectedFitLines.length || selectedLeagues.length || selectedClubIds.length)
+  const filtered = Boolean(
+    q || selectedFitLines.length || selectedLeagues.length || selectedClubIds.length,
+  )
   const countLabel = `${result.totalDocs.toLocaleString('pt-BR')} ${result.totalDocs === 1 ? 'camisa' : 'camisas'}`
 
   return (
@@ -93,7 +113,10 @@ export default async function CatalogoPage({ searchParams }: CatalogoPageProps) 
             {cards.length === 0 ? (
               <div className={styles.empty}>
                 <p className={styles.emptyTitle}>Nenhuma camisa com esses filtros.</p>
-                <p>Tente tirar um filtro ou buscar por outro nome. Se não achar, chame a gente no WhatsApp abaixo.</p>
+                <p>
+                  Tente tirar um filtro ou buscar por outro nome. Se não achar, chame a gente no
+                  WhatsApp abaixo.
+                </p>
               </div>
             ) : (
               <ul className={styles.grid}>
@@ -105,7 +128,9 @@ export default async function CatalogoPage({ searchParams }: CatalogoPageProps) 
               </ul>
             )}
 
-            {result.totalPages > 1 && <CatalogPagination page={result.page ?? 1} totalPages={result.totalPages} />}
+            {result.totalPages > 1 && (
+              <CatalogPagination page={result.page ?? 1} totalPages={result.totalPages} />
+            )}
           </div>
         </div>
       </div>

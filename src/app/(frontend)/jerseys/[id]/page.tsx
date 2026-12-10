@@ -30,13 +30,17 @@ export default async function JerseyPage({ params }: { params: Promise<{ id: str
     .filter((m): m is Media => Boolean(m?.url))
   const firstImage = images[0]
 
-  const { docs: siblings } = await payload.find({
-    collection: 'jerseys',
-    depth: 2,
-    limit: 4,
-    where: { and: [{ club: { equals: club?.id } }, { id: { not_equals: jersey.id } }] },
-    sort: '-createdAt',
-  })
+  const siblings = club?.id
+    ? (
+        await payload.find({
+          collection: 'jerseys',
+          depth: 2,
+          limit: 4,
+          where: { and: [{ club: { equals: club?.id } }, { id: { not_equals: jersey.id } }] },
+          sort: '-createdAt',
+        })
+      ).docs
+    : []
 
   const specialUrl = whatsAppContactUrl(
     `Olá! Tenho interesse na ${jersey.name}. Queria saber de outro tamanho ou de versão jogador, manga longa, personalização ou patch.`,

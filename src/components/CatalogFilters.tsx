@@ -27,11 +27,27 @@ export function CatalogFilters({ leagues, clubs }: { leagues: string[]; clubs: C
   const [q, setQ] = useState(searchParams.get('q') ?? '')
   const debounce = useRef<ReturnType<typeof setTimeout>>(undefined)
 
+  // Navigating within /catalogo (header link, back button) keeps this mounted.
+  const urlQ = searchParams.get('q') ?? ''
+  const [syncedQ, setSyncedQ] = useState(urlQ)
+  if (urlQ !== syncedQ) {
+    setSyncedQ(urlQ)
+    setQ(urlQ)
+  }
+
   function updateParam(key: string, value: string) {
-    const params = new URLSearchParams(searchParams.toString())
+    clearTimeout(debounce.current)
+    // Read the live URL: the debounced search fires after other filters may have changed.
+    const params = new URLSearchParams(window.location.search)
     if (value) params.set(key, value)
     else params.delete(key)
+    // A pending search is cancelled above, so carry what is typed along with this filter.
+    const typed = key === 'q' ? value : q.trim()
+    if (typed) params.set('q', typed)
+    else params.delete('q')
     params.delete('page') // a new filter starts from the first page
+    // Our own search update must not reset what the user kept typing meanwhile.
+    setSyncedQ(typed)
     const query = params.toString()
     startTransition(() => {
       router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
@@ -137,7 +153,9 @@ export function CatalogFilters({ leagues, clubs }: { leagues: string[]; clubs: C
           type="button"
           className={styles.clear}
           onClick={() => {
+            clearTimeout(debounce.current)
             setQ('')
+            setSyncedQ('')
             startTransition(() => router.replace(pathname, { scroll: false }))
           }}
         >
