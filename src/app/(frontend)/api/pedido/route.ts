@@ -8,8 +8,9 @@ import { getPayloadClient } from '@/lib/payload'
  * closed to anonymous users, so every order passes the bot check and the pricing hook.
  */
 export async function POST(request: Request) {
-  // BotID needs Vercel's request context; local dev and CI (`next dev`/`next start`) run without it.
-  if (process.env.VERCEL) {
+  // BotID only runs on Vercel builds; same flag as src/instrumentation-client.ts so the client
+  // never skips the challenge while the server still demands it.
+  if (process.env.NEXT_PUBLIC_VERCEL_ENV) {
     const { isBot } = await checkBotId()
     if (isBot) return Response.json({ error: 'Pedido recusado.' }, { status: 403 })
   }
