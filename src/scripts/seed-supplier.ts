@@ -3,6 +3,7 @@
  *
  *   npm run seed:supplier -- --file data/catalog.json --dry-run   # só gera o relatório CSV
  *   npm run seed:supplier -- --file data/catalog.json             # grava no banco do DATABASE_URL
+ *   ... --images-dir media   # se o download falhar, usa a cópia local de mesmo nome
  *
  * Upsert pelo supplierId; camisas cadastradas à mão (sem supplierId) não são tocadas.
  * Imagens e escudos só são enviados na criação.
@@ -30,6 +31,7 @@ const { values: args } = parseArgs({
     file: { type: 'string' },
     'dry-run': { type: 'boolean', default: false },
     out: { type: 'string', default: 'data/import-report.csv' },
+    'images-dir': { type: 'string' },
   },
 })
 
@@ -50,15 +52,42 @@ async function confirmRemoteDatabase() {
   if (answer.trim() !== 'IMPORTAR') throw new Error('Importação cancelada.')
 }
 
-async function uploadImage(payload: Payload, url: string, alt: string): Promise<number> {
+const LOCAL_MIMETYPES: Record<string, string> = {
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+}
+
+async function download(url: string): Promise<{ data: Buffer; mimetype: string }> {
   const res = await fetch(url, { signal: AbortSignal.timeout(30_000) })
   if (!res.ok) throw new Error(`HTTP ${res.status} ao baixar ${url}`)
   const mimetype = res.headers.get('content-type')?.split(';')[0] ?? ''
   if (!mimetype.startsWith('image/')) throw new Error(`Não é imagem (${mimetype}): ${url}`)
-  const data = Buffer.from(await res.arrayBuffer())
+  return { data: Buffer.from(await res.arrayBuffer()), mimetype }
+}
+
+// Cópia baixada numa importação anterior (ex.: pasta media/ de um teste local).
+async function localCopy(base: string): Promise<{ data: Buffer; mimetype: string } | undefined> {
+  const mimetype = LOCAL_MIMETYPES[path.extname(base).toLowerCase()]
+  if (!args['images-dir'] || !mimetype) return undefined
+  const data = await fs.readFile(path.join(args['images-dir'], base)).catch(() => undefined)
+  return data && { data, mimetype }
+}
+
+async function uploadImage(payload: Payload, url: string, alt: string): Promise<number> {
+  const base = path.basename(new URL(url).pathname).replace(/[^\w.-]/g, '_') || 'imagem'
+  let image: { data: Buffer; mimetype: string }
+  try {
+    image = await download(url)
+  } catch (e) {
+    const copy = await localCopy(base)
+    if (!copy) throw e
+    image = copy
+  }
+  const { data, mimetype } = image
   if (data.length > MAX_IMAGE_BYTES) throw new Error(`Imagem maior que 10 MB: ${url}`)
 
-  const base = path.basename(new URL(url).pathname).replace(/[^\w.-]/g, '_') || 'imagem'
   const media = await payload.create({
     collection: 'media',
     data: { alt },
