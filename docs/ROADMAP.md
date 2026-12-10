@@ -20,16 +20,20 @@ Objetivo: cara de loja profissional de camisas de time, respeitando ADR-0003 (MU
 - [x] Direção visual + `DESIGN.md` via skill `impeccable`
 - [x] Home, Catálogo, Página da Jersey, Carrinho, Header/Footer
 - [x] Chamada "Não achou o que queria? Fale com a gente e veja se está disponível" com link pro WhatsApp (catálogo e/ou fim da home)
-- [~] Seletor de tamanho com "Tamanho especial (consultar)" + opções pagas (jogador, manga longa, personalização, patch) — feito o "Tamanho especial (consultar)"; opções pagas entram na Fase 3
+- [x] Seletor de tamanho com "Tamanho especial (consultar)" + opções pagas (jogador, manga longa, personalização, patch) — opções pagas entregues na Fase 3 (PR #6)
 - [x] Revisão de acessibilidade e responsivo (mobile primeiro — tráfego vem do WhatsApp/Instagram)
 
 ## Fase 3 — Engenharia: segurança, testes, qualidade
 
-- [ ] Auditoria (`ponytail-audit` / `security-review`): access control das collections, OrderRequests (criação pública? rate limit?), headers, secrets
-- [ ] TDD nas regras de domínio: carrinho, `buildOrderMessage`, `buildWhatsAppUrl`, validação de Order Request
-- [ ] E2E do fluxo principal: catálogo → carrinho → WhatsApp
-- [ ] CI no GitHub Actions: lint + typecheck + test:int (+ e2e)
-- [ ] Limpezas (package.json description, engines, etc.)
+- [x] Auditoria (`security-review` em cada PR + revisão final, 2026-12-10):
+  - Access control: catálogo, clubes, depoimentos e mídia com leitura pública; pedidos e usuários só com login; nada se cria, edita ou apaga sem login (teste `access-control.int.spec.ts`).
+  - OrderRequests: create público do REST/GraphQL fechado; pedido só por `/api/pedido` com BotID e preço recalculado no servidor. Sem rate limit próprio: o BotID cobre o envio por robô.
+  - Headers: nosniff, Referrer-Policy, X-Frame-Options SAMEORIGIN, Permissions-Policy, sem X-Powered-By. CSP fica de fora (o admin do Payload precisa de scripts inline).
+  - Secrets: nenhum segredo nos arquivos versionados; `.env*` fora do git. Pendente com o Arthur: girar o token do Blob que passou pelo chat.
+- [x] TDD nas regras de domínio: preço e opções, linhas da sacola (`cartLineKey`), `buildOrderMessage`, `buildWhatsAppUrl`, validação de Order Request, busca do catálogo
+- [x] E2E do fluxo principal: catálogo → carrinho → WhatsApp (PR #9)
+- [x] CI no GitHub Actions: lint + typecheck + build + test:int + e2e, com Postgres próprio (PR #9)
+- [x] Limpezas: package.json (descrição, `private`, Node 24.x como na Vercel e no CI), sobras de pnpm/yarn e do Dockerfile do template, docker-compose em Node 24 + npm, README
 
 ## Decisões
 
