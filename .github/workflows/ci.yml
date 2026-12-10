@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    # Playwright 1.58 has no browser builds for Ubuntu 26.04 (today's ubuntu-latest).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    # Throwaway database for this run only; production and the Neon branches are never touched.
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: ramos_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/ramos_ci
+      # Only signs tokens inside this CI database; not used anywhere else.
+      PAYLOAD_SECRET: ci-only-payload-secret
+      NEXT_PUBLIC_SELLER_WHATSAPP_NUMBER: '5500000000000'
+      NEXT_TELEMETRY_DISABLED: '1'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          # Same major as the Vercel project (Settings > Node.js Version).
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      # `build` runs `payload migrate` first, so the empty database gets the real schema
+      # before anything else (tests would otherwise push a dev schema).
+      - name: Build (migrations + Next.js)
+        run: npm run build
+
+      - name: Seed test data
+        run: npm run seed:test
+
+      - name: Integration tests
+        run: npm run test:int
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: E2E
+        run: npm run test:e2e
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7

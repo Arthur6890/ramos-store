@@ -18,7 +18,7 @@ export default defineConfig({
   /* Opt out of parallel tests on CI. */
   workers: process.env.CI ? 1 : undefined,
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
-  reporter: 'html',
+  reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'html',
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
     /* Base URL to use in actions like `await page.goto('/')`. */
@@ -30,12 +30,15 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'], channel: 'chromium' },
+      // PW_CHANNEL=msedge uses the installed Edge where the Chromium download is blocked.
+      use: { ...devices['Desktop Chrome'], channel: process.env.PW_CHANNEL ?? 'chromium' },
     },
   ],
   webServer: {
-    command: 'pnpm dev',
-    reuseExistingServer: true,
+    // CI builds first and serves the production build; locally reuse `npm run dev` if it is up.
+    command: process.env.CI ? 'npm run start' : 'npm run dev',
+    reuseExistingServer: !process.env.CI,
     url: 'http://localhost:3000',
+    timeout: 180_000,
   },
 })
