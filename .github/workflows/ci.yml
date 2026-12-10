@@ -14,7 +14,8 @@ permissions:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    # Playwright 1.58 has no browser builds for Ubuntu 26.04 (today's ubuntu-latest).
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
 
     # Throwaway database for this run only; production and the Neon branches are never touched.
