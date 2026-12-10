@@ -1,7 +1,8 @@
 {
   "name": "ramos-store",
   "version": "1.0.0",
-  "description": "A blank template to get started with Payload 3.0",
+  "description": "Ramos Store: catálogo de camisas de futebol com pedido pelo WhatsApp (Next.js + Payload)",
+  "private": true,
   "license": "MIT",
   "type": "module",
   "scripts": {
@@ -62,14 +63,6 @@
     "vitest": "4.0.18"
   },
   "engines": {
-    "node": "^18.20.2 || >=20.9.0",
-    "pnpm": "^9 || ^10 || ^11"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "sharp",
-      "esbuild",
-      "unrs-resolver"
-    ]
+    "node": "24.x"
   }
 }
