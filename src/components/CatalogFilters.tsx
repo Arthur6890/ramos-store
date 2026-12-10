@@ -1,20 +1,16 @@
 'use client'
 
 import Autocomplete from '@mui/material/Autocomplete'
-import Box from '@mui/material/Box'
-import Checkbox from '@mui/material/Checkbox'
-import FormControlLabel from '@mui/material/FormControlLabel'
-import FormGroup from '@mui/material/FormGroup'
 import TextField from '@mui/material/TextField'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { useTransition } from 'react'
+import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
 
 import styles from './CatalogFilters.module.scss'
 
 const FIT_LINES = [
-  { label: "Men's", value: 'mens' },
-  { label: "Women's", value: 'womens' },
-  { label: "Kids'", value: 'kids' },
+  { label: 'Masculina', value: 'mens' },
+  { label: 'Feminina', value: 'womens' },
+  { label: 'Infantil', value: 'kids' },
 ]
 
 type ClubOption = { id: string; name: string; league: string }
@@ -23,77 +19,131 @@ export function CatalogFilters({ leagues, clubs }: { leagues: string[]; clubs: C
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
-  const [, startTransition] = useTransition()
+  const [pending, startTransition] = useTransition()
 
   const selectedFitLines = searchParams.get('fitLine')?.split(',').filter(Boolean) ?? []
   const selectedLeagues = searchParams.get('league')?.split(',').filter(Boolean) ?? []
   const selectedClubIds = searchParams.get('club')?.split(',').filter(Boolean) ?? []
-  const q = searchParams.get('q') ?? ''
+  const [q, setQ] = useState(searchParams.get('q') ?? '')
+  const debounce = useRef<ReturnType<typeof setTimeout>>(undefined)
 
   function updateParam(key: string, value: string) {
     const params = new URLSearchParams(searchParams.toString())
     if (value) params.set(key, value)
     else params.delete(key)
+    params.delete('page') // a new filter starts from the first page
+    const query = params.toString()
     startTransition(() => {
-      router.replace(`${pathname}?${params.toString()}`, { scroll: false })
+      router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
     })
   }
 
+  useEffect(() => () => clearTimeout(debounce.current), [])
+
+  function toggle(key: string, selected: string[], value: string) {
+    const next = selected.includes(value) ? selected.filter((v) => v !== value) : [...selected, value]
+    updateParam(key, next.join(','))
+  }
+
+  const activeCount = selectedFitLines.length + selectedLeagues.length + selectedClubIds.length
+  const [open, setOpen] = useState(false)
+  const clubOptions = useMemo(
+    () => [...clubs].sort((a, b) => a.league.localeCompare(b.league) || a.name.localeCompare(b.name)),
+    [clubs],
+  )
+
   return (
-    <Box component="aside" className={styles.aside}>
-      <h2 className={styles.heading}>Filtrar</h2>
+    <aside className={styles.aside} aria-busy={pending} data-pending={pending || undefined}>
+      <form className={styles.search} role="search" onSubmit={(e) => e.preventDefault()}>
+        <label htmlFor="filtro-busca" className={styles.label}>
+          Buscar
+        </label>
+        <input
+          id="filtro-busca"
+          type="search"
+          placeholder="Clube, seleção ou modelo"
+          value={q}
+          onChange={(e) => {
+            const value = e.target.value
+            setQ(value)
+            clearTimeout(debounce.current)
+            debounce.current = setTimeout(() => updateParam('q', value.trim()), 350)
+          }}
+        />
+      </form>
 
-      <TextField
-        label="Buscar"
-        placeholder="Ex: Brasil, Flamengo..."
-        defaultValue={q}
-        onChange={(e) => updateParam('q', e.target.value)}
-        fullWidth
-        size="small"
-      />
+      {/* On phones the facets fold away under one toggle so results stay near the top. */}
+      <button
+        type="button"
+        className={styles.toggle}
+        aria-expanded={open}
+        aria-controls="filtros-facetas"
+        onClick={() => setOpen((v) => !v)}
+      >
+        Filtrar por linha, liga e clube{activeCount > 0 ? ` (${activeCount})` : ''}
+      </button>
 
-      <Box className={styles.group}>
-        <span className={styles.groupLabel}>Fit Line</span>
-        <FormGroup>
+      <div id="filtros-facetas" className={styles.facets} data-open={open || undefined}>
+      <fieldset className={styles.group}>
+        <legend className={styles.label}>Linha</legend>
+        <div className={styles.chips}>
           {FIT_LINES.map((option) => (
-            <FormControlLabel
+            <button
               key={option.value}
-              control={
-                <Checkbox
-                  size="small"
-                  checked={selectedFitLines.includes(option.value)}
-                  onChange={(e) => {
-                    const next = e.target.checked
-                      ? [...selectedFitLines, option.value]
-                      : selectedFitLines.filter((v) => v !== option.value)
-                    updateParam('fitLine', next.join(','))
-                  }}
-                />
-              }
-              label={option.label}
-            />
+              type="button"
+              className={styles.chip}
+              aria-pressed={selectedFitLines.includes(option.value)}
+              onClick={() => toggle('fitLine', selectedFitLines, option.value)}
+            >
+              {option.label}
+            </button>
           ))}
-        </FormGroup>
-      </Box>
+        </div>
+      </fieldset>
 
-      <Autocomplete
-        multiple
-        size="small"
-        options={leagues}
-        value={selectedLeagues}
-        onChange={(_, next) => updateParam('league', next.join(','))}
-        renderInput={(params) => <TextField {...params} label="Liga" placeholder="Liga" />}
-      />
+      <fieldset className={styles.group}>
+        <legend className={styles.label}>Liga</legend>
+        <div className={styles.chips}>
+          {leagues.map((league) => (
+            <button
+              key={league}
+              type="button"
+              className={styles.chip}
+              aria-pressed={selectedLeagues.includes(league)}
+              onClick={() => toggle('league', selectedLeagues, league)}
+            >
+              {league}
+            </button>
+          ))}
+        </div>
+      </fieldset>
 
-      <Autocomplete
-        multiple
-        size="small"
-        options={clubs}
-        getOptionLabel={(option) => option.name}
-        value={clubs.filter((c) => selectedClubIds.includes(c.id))}
-        onChange={(_, next) => updateParam('club', next.map((c) => c.id).join(','))}
-        renderInput={(params) => <TextField {...params} label="Club" placeholder="Club" />}
-      />
-    </Box>
+      <div className={styles.group}>
+        <Autocomplete
+          multiple
+          options={clubOptions}
+          getOptionLabel={(option) => option.name}
+          groupBy={(option) => option.league}
+          value={clubs.filter((c) => selectedClubIds.includes(c.id))}
+          onChange={(_, next) => updateParam('club', next.map((c) => c.id).join(','))}
+          noOptionsText="Nenhum clube com esse nome"
+          renderInput={(params) => <TextField {...params} label="Clube" placeholder="Escolha um ou mais" />}
+        />
+      </div>
+      </div>
+
+      {(activeCount > 0 || q) && (
+        <button
+          type="button"
+          className={styles.clear}
+          onClick={() => {
+            setQ('')
+            startTransition(() => router.replace(pathname, { scroll: false }))
+          }}
+        >
+          Limpar filtros
+        </button>
+      )}
+    </aside>
   )
 }

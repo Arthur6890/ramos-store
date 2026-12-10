@@ -1,4 +1,4 @@
-import { Archivo, Archivo_Black } from 'next/font/google'
+import { Archivo } from 'next/font/google'
 import React from 'react'
 
 import { Footer } from '@/components/Footer'
@@ -7,20 +7,15 @@ import { Providers } from '@/components/Providers'
 
 import './globals.scss'
 
+// Variable Archivo with its width axis: condensed for display, normal for text.
 const archivo = Archivo({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
+  axes: ['wdth'],
   variable: '--font-archivo',
 })
 
-const archivoBlack = Archivo_Black({
-  subsets: ['latin'],
-  weight: '400',
-  variable: '--font-archivo-black',
-})
-
 export const metadata = {
-  description: 'Camisas de time para todo o Brasil.',
+  description: 'Camisas de time a partir de R$110, para todo o Brasil. Peça pelo WhatsApp.',
   title: 'Ramos Store',
 }
 
@@ -28,7 +23,7 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
   const { children } = props
 
   return (
-    <html lang="pt-BR" className={`${archivo.variable} ${archivoBlack.variable}`}>
+    <html lang="pt-BR" className={archivo.variable}>
       <body>
         <Providers>
           <Header />

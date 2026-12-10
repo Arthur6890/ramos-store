@@ -16,6 +16,13 @@ export function buildOrderMessage(customerName: string, items: CartItem[], total
   ].join('\n')
 }
 
+/** Link for "talk to us" calls to action; null when the seller number isn't configured. */
+export function whatsAppContactUrl(message?: string) {
+  const sellerNumber = process.env.NEXT_PUBLIC_SELLER_WHATSAPP_NUMBER
+  if (!sellerNumber) return null
+  return `https://wa.me/${sellerNumber}${message ? `?text=${encodeURIComponent(message)}` : ''}`
+}
+
 export function buildWhatsAppUrl(message: string) {
   const sellerNumber = process.env.NEXT_PUBLIC_SELLER_WHATSAPP_NUMBER
   if (!sellerNumber) {

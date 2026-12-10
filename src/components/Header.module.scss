@@ -1,0 +1,115 @@
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: var(--paper);
+  border-bottom: 2px solid var(--ink);
+}
+
+.inner {
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: 0.5rem var(--gutter);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 60px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  text-decoration: none;
+  color: var(--ink);
+
+  img {
+    width: 44px;
+    height: 44px;
+    object-fit: contain;
+  }
+}
+
+.wordmark {
+  font-weight: 900;
+  font-variation-settings: 'wdth' 62;
+  text-transform: uppercase;
+  font-size: 1.45rem;
+  letter-spacing: 0.01em;
+  line-height: 1;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.link,
+.bag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  font-weight: 800;
+  font-variation-settings: 'wdth' 75;
+  text-transform: uppercase;
+  font-size: 0.95rem;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.link {
+  &:hover,
+  &[aria-current='page'] {
+    text-decoration: underline;
+    text-decoration-color: var(--pink);
+    text-decoration-thickness: 3px;
+    text-underline-offset: 0.35em;
+  }
+}
+
+.bag {
+  border: 2px solid var(--ink);
+  border-radius: 2px;
+  transition: background 200ms var(--ease-out);
+
+  &:hover,
+  &[aria-current='page'] {
+    background: rgba(72, 156, 204, 0.25);
+  }
+}
+
+.count {
+  min-width: 1.6rem;
+  height: 1.6rem;
+  display: grid;
+  place-items: center;
+  padding: 0 0.3rem;
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: 2px 2px 0 var(--pink);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9rem;
+  font-weight: 900;
+
+  &[data-empty] {
+    background: transparent;
+    color: var(--ink);
+    outline: 2px solid var(--ink);
+    outline-offset: -2px;
+  }
+}
+
+@media (max-width: 420px) {
+  .wordmark {
+    font-size: 1.2rem;
+  }
+
+  .link {
+    padding: 0 0.5rem;
+  }
+}

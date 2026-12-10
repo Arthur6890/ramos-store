@@ -1,12 +1,14 @@
-import Button from '@mui/material/Button'
-import Image from 'next/image'
+import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
 import Link from 'next/link'
 
+import { AskUs } from '@/components/AskUs'
 import { FeaturedJerseys } from '@/components/FeaturedJerseys'
 import { HowItWorks } from '@/components/HowItWorks'
+import { RisoText } from '@/components/RisoText'
 import { Testimonials } from '@/components/Testimonials'
+import { formatBRL, toCardData } from '@/lib/format'
 import { getPayloadClient } from '@/lib/payload'
-import type { Club, Jersey, Media } from '@/payload-types'
+import { BASE_PRICE } from '@/lib/supplier-import/price'
 
 import styles from './home.module.scss'
 
@@ -18,72 +20,116 @@ export const dynamic = 'force-dynamic'
 export default async function HomePage() {
   const payload = await getPayloadClient()
 
-  const [{ docs: jerseys }, { docs: testimonials }] = await Promise.all([
+  const [current, latest, clubs, testimonials] = await Promise.all([
+    // The hero shows a jersey from the current season when there is one.
     payload.find({
       collection: 'jerseys',
       depth: 2,
-      limit: 4,
+      limit: 1,
+      where: { and: [{ season: { like: String(new Date().getFullYear()) } }, { fitLine: { equals: 'mens' } }] },
       sort: '-createdAt',
     }),
-    payload.find({
-      collection: 'testimonials',
-      pagination: false,
-    }),
+    // Imports land club by club, so scan ids only and keep one jersey per club.
+    payload.find({ collection: 'jerseys', depth: 0, pagination: false, sort: '-createdAt', select: { club: true } }),
+    payload.find({ collection: 'clubs', depth: 0, pagination: false, select: { league: true } }),
+    payload.find({ collection: 'testimonials', pagination: false }),
   ])
 
-  const featuredJerseys = jerseys.map((jersey: Jersey) => {
-    const club = jersey.club as Club
-    const firstImage = jersey.images?.[0]?.image as Media | undefined
-    return {
-      id: String(jersey.id),
-      name: jersey.name,
-      clubName: club?.name ?? '',
-      price: jersey.price,
-      imageUrl: firstImage?.url ?? undefined,
-    }
+  const heroDoc = current.docs[0]
+  const seenClubs = new Set([heroDoc ? String((heroDoc.club as { id: number })?.id) : ''])
+  const freshIds: number[] = []
+  for (const doc of latest.docs) {
+    const clubId = String(doc.club)
+    if (seenClubs.has(clubId)) continue
+    seenClubs.add(clubId)
+    freshIds.push(doc.id)
+    if (freshIds.length === (heroDoc ? 8 : 9)) break
+  }
+  const { docs: freshDocs } = await payload.find({
+    collection: 'jerseys',
+    depth: 2,
+    pagination: false,
+    where: { id: { in: freshIds } },
+    sort: '-createdAt',
   })
+  const fresh = freshDocs.map(toCardData)
+  const hero = heroDoc ? toCardData(heroDoc) : (fresh.shift() ?? null)
+
+  const leagueCounts = new Map<string, number>()
+  for (const club of clubs.docs) leagueCounts.set(club.league, (leagueCounts.get(club.league) ?? 0) + 1)
+  const leagues = [...leagueCounts.entries()].sort((a, b) => b[1] - a[1])
 
   return (
     <>
       <section className={styles.hero}>
-        <Image
-          src="/marca-dagua.png"
-          alt=""
-          width={1024}
-          height={1024}
-          aria-hidden
-          className={styles.watermark}
-          priority
-        />
-        <div className={styles.content}>
-          <Image
-            src="/logo-oficial.png"
-            alt="Ramos Store"
-            width={220}
-            height={220}
-            className={styles.crest}
-            priority
-          />
-          <p className={styles.tagline}>
-            Camisas de time, direto pro seu carrinho — e pro nosso WhatsApp pra fechar o pedido.
-          </p>
-          <Link href="/catalogo" style={{ textDecoration: 'none' }}>
-            <Button component="span" variant="contained" color="secondary" size="large">
-              Ver catálogo
-            </Button>
-          </Link>
+        <div className={styles.heroInner}>
+          <div className={styles.pitch}>
+            <RisoText as="h1" top="pink" className={styles.headline}>
+              {'Vista\no seu\ntime'}
+            </RisoText>
+            <p className={styles.lede}>
+              {clubs.totalDocs} clubes e seleções, a partir de <strong>{formatBRL(BASE_PRICE)}</strong>. Escolha a
+              camisa, ponha na sacola e feche o pedido com a gente no WhatsApp.
+            </p>
+            <form action="/catalogo" className={styles.search} role="search">
+              <label htmlFor="busca-clube" className="visually-hidden">
+                Buscar clube ou seleção
+              </label>
+              <input id="busca-clube" name="q" type="search" placeholder="Flamengo, Brasil…" />
+              <button type="submit">Buscar</button>
+            </form>
+          </div>
+
+          {hero && (
+            <figure className={styles.print}>
+              <span className={styles.inkCircle} aria-hidden="true" />
+              <span className={styles.inkBlob} aria-hidden="true" />
+              <Link href={`/jerseys/${hero.id}`} className={styles.printCard}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={hero.imageUrl ?? '/jersey-placeholder.svg'} alt={hero.name} width={600} height={600} />
+                <figcaption className={styles.printCaption}>
+                  <span className={styles.printClub}>{hero.clubName}</span>
+                  <span className={styles.printFacts}>{hero.facts}</span>
+                  <span className={styles.printPrice}>{formatBRL(hero.price)}</span>
+                  <span className={styles.printAction}>
+                    Escolher tamanho
+                    <ArrowForwardIcon fontSize="small" aria-hidden="true" />
+                  </span>
+                </figcaption>
+              </Link>
+            </figure>
+          )}
         </div>
       </section>
 
+      <section className={styles.leagues}>
+        <div className={styles.leaguesInner}>
+          <RisoText as="h2" className={styles.sectionTitle}>
+            Pela liga
+          </RisoText>
+          <ul className={styles.leagueList}>
+            {leagues.map(([league, count]) => (
+              <li key={league}>
+                <Link href={`/catalogo?league=${encodeURIComponent(league)}`} className={styles.league}>
+                  <span>{league}</span>
+                  <span className={styles.leagueCount}>{count}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <FeaturedJerseys jerseys={fresh} />
       <HowItWorks />
-      <FeaturedJerseys jerseys={featuredJerseys} />
       <Testimonials
-        testimonials={testimonials.map((testimonial) => ({
+        testimonials={testimonials.docs.map((testimonial) => ({
           id: String(testimonial.id),
           quote: testimonial.quote,
           customerName: testimonial.customerName,
         }))}
       />
+      <AskUs />
     </>
   )
 }

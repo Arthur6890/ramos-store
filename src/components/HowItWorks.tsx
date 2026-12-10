@@ -1,24 +1,20 @@
-import ShoppingCartOutlinedIcon from '@mui/icons-material/ShoppingCartOutlined'
-import StorefrontOutlinedIcon from '@mui/icons-material/StorefrontOutlined'
-import WhatsAppIcon from '@mui/icons-material/WhatsApp'
-
+import { RisoText } from './RisoText'
 import styles from './HowItWorks.module.scss'
 
+// The order matters to the reader (the WhatsApp step is where payment happens),
+// so the steps keep their numbers.
 const steps = [
   {
-    icon: StorefrontOutlinedIcon,
-    title: 'Escolha sua camisa',
-    body: 'Navegue pelo catálogo e encontre a camisa do seu time.',
+    title: 'Escolha a camisa',
+    body: 'Busque pelo clube ou navegue pelas ligas e veja o preço de cada modelo.',
   },
   {
-    icon: ShoppingCartOutlinedIcon,
-    title: 'Adicione ao carrinho',
-    body: 'Escolha o tamanho e a quantidade de cada camisa.',
+    title: 'Ponha na sacola',
+    body: 'Escolha o tamanho e a quantidade. Dá para juntar várias camisas num pedido só.',
   },
   {
-    icon: WhatsAppIcon,
-    title: 'Finalize pelo WhatsApp',
-    body: 'Envie seu pedido e combine disponibilidade e entrega com a gente.',
+    title: 'Feche no WhatsApp',
+    body: 'A sacola vira uma mensagem pronta. A gente confirma disponibilidade, frete e pagamento na conversa.',
   },
 ]
 
@@ -26,18 +22,20 @@ export function HowItWorks() {
   return (
     <section className={styles.section}>
       <div className={styles.inner}>
-        <h2 className={styles.heading}>Como funciona</h2>
-        <div className={styles.steps}>
-          {steps.map(({ icon: Icon, title, body }) => (
-            <div className={styles.step} key={title}>
-              <span className={styles.icon}>
-                <Icon fontSize="medium" />
+        <RisoText as="h2" className={styles.heading}>
+          Como funciona
+        </RisoText>
+        <ol className={styles.steps}>
+          {steps.map(({ title, body }, i) => (
+            <li className={styles.step} key={title}>
+              <span className={styles.number} aria-hidden="true">
+                {i + 1}
               </span>
-              <p className={styles.stepTitle}>{title}</p>
-              <p className={styles.stepBody}>{body}</p>
-            </div>
+              <h3 className={styles.title}>{title}</h3>
+              <p className={styles.body}>{body}</p>
+            </li>
           ))}
-        </div>
+        </ol>
       </div>
     </section>
   )

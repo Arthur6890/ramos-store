@@ -1,15 +1,14 @@
 'use client'
 
+import AddIcon from '@mui/icons-material/Add'
+import RemoveIcon from '@mui/icons-material/Remove'
 import Button from '@mui/material/Button'
-import Stack from '@mui/material/Stack'
-import TextField from '@mui/material/TextField'
-import ToggleButton from '@mui/material/ToggleButton'
-import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
-import Typography from '@mui/material/Typography'
-import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { useState } from 'react'
 
 import { useCart } from '@/lib/cart-context'
+
+import styles from './AddToCartForm.module.scss'
 
 type Props = {
   jerseyId: string
@@ -18,59 +17,98 @@ type Props = {
   price: number
   sizes: string[]
   imageUrl?: string
+  /** WhatsApp link for sizes and versions the site doesn't list. */
+  specialUrl?: string | null
 }
 
-export function AddToCartForm({ jerseyId, name, clubName, price, sizes, imageUrl }: Props) {
+export function AddToCartForm({ jerseyId, name, clubName, price, sizes, imageUrl, specialUrl }: Props) {
   const { addItem } = useCart()
-  const router = useRouter()
-  const [size, setSize] = useState(sizes[0] ?? '')
+  const [size, setSize] = useState(sizes.length === 1 ? sizes[0] : '')
   const [quantity, setQuantity] = useState(1)
-  const [added, setAdded] = useState(false)
+  const [added, setAdded] = useState<string | null>(null)
+  const [missingSize, setMissingSize] = useState(false)
 
   function handleAddToCart() {
-    if (!size) return
+    if (!size) {
+      setMissingSize(true)
+      return
+    }
     addItem({ jerseyId, name, clubName, size, quantity, unitPrice: price, imageUrl })
-    setAdded(true)
+    setAdded(`${quantity} × ${size}`)
   }
 
   return (
-    <Stack spacing={2.5} sx={{ maxWidth: 360 }}>
-      <div>
-        <Typography variant="subtitle2" sx={{ mb: 1 }}>
-          Tamanho
-        </Typography>
-        <ToggleButtonGroup
-          value={size}
-          exclusive
-          onChange={(_, next) => next && setSize(next)}
-          sx={{ flexWrap: 'wrap' }}
-        >
+    <div className={styles.form}>
+      <fieldset className={styles.sizes} aria-describedby={missingSize ? 'erro-tamanho' : undefined}>
+        <legend className={styles.label}>Tamanho</legend>
+        <div className={styles.sizeRow}>
           {sizes.map((s) => (
-            <ToggleButton key={s} value={s} sx={{ minWidth: 56 }}>
-              {s}
-            </ToggleButton>
+            <label key={s} className={styles.size}>
+              <input
+                type="radio"
+                name="tamanho"
+                value={s}
+                checked={size === s}
+                onChange={() => {
+                  setSize(s)
+                  setMissingSize(false)
+                  setAdded(null)
+                }}
+              />
+              <span>{s}</span>
+            </label>
           ))}
-        </ToggleButtonGroup>
+          {specialUrl && (
+            <a className={styles.special} href={specialUrl} target="_blank" rel="noopener noreferrer">
+              Tamanho especial (consultar)
+            </a>
+          )}
+        </div>
+        {missingSize && (
+          <p id="erro-tamanho" className={styles.error} role="alert">
+            Escolha um tamanho antes de pôr na sacola.
+          </p>
+        )}
+      </fieldset>
+
+      <div className={styles.row}>
+        <div className={styles.qty}>
+          <span className={styles.label} id="qtd-label">
+            Quantidade
+          </span>
+          <div className={styles.stepper} role="group" aria-labelledby="qtd-label">
+            <button
+              type="button"
+              aria-label="Diminuir quantidade"
+              onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+              disabled={quantity <= 1}
+            >
+              <RemoveIcon fontSize="small" />
+            </button>
+            <output aria-live="polite">{quantity}</output>
+            <button type="button" aria-label="Aumentar quantidade" onClick={() => setQuantity((q) => q + 1)}>
+              <AddIcon fontSize="small" />
+            </button>
+          </div>
+        </div>
+
+        <Button variant="contained" color="primary" size="large" onClick={handleAddToCart} className={styles.add}>
+          Pôr na sacola
+        </Button>
       </div>
 
-      <TextField
-        type="number"
-        label="Quantidade"
-        value={quantity}
-        onChange={(e) => setQuantity(Math.max(1, Number(e.target.value)))}
-        slotProps={{ htmlInput: { min: 1 } }}
-        sx={{ maxWidth: 140 }}
-      />
-
-      <Button variant="contained" size="large" onClick={handleAddToCart} disabled={!size}>
-        Adicionar ao carrinho
-      </Button>
-
       {added && (
-        <Button variant="text" onClick={() => router.push('/carrinho')}>
-          Ver carrinho
-        </Button>
+        <p className={styles.added} role="status">
+          Na sacola: {added}.{' '}
+          <Link href="/carrinho">Ver sacola e fechar pedido</Link>
+        </p>
       )}
-    </Stack>
+
+      {specialUrl && (
+        <p className={styles.note}>
+          Versão jogador, manga longa, personalização ou patch? <a href={specialUrl} target="_blank" rel="noopener noreferrer">Pergunte no WhatsApp</a>.
+        </p>
+      )}
+    </div>
   )
 }

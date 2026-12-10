@@ -1,55 +1,45 @@
 'use client'
 
-import AppBar from '@mui/material/AppBar'
-import Badge from '@mui/material/Badge'
-import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
-import Toolbar from '@mui/material/Toolbar'
-import Typography from '@mui/material/Typography'
 import Image from 'next/image'
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 
 import { useCart } from '@/lib/cart-context'
 
+import styles from './Header.module.scss'
+
 export function Header() {
   const { totalQuantity } = useCart()
+  const pathname = usePathname()
 
   return (
-    <AppBar position="static" color="default" elevation={0}>
-      <Toolbar>
-        <Box
-          component={Link}
-          href="/"
-          sx={{
-            flexGrow: 1,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 1,
-            textDecoration: 'none',
-            color: 'inherit',
-          }}
-        >
-          <Image src="/logo-oficial.png" alt="" width={36} height={36} style={{ height: 36, width: 'auto' }} />
-          <Typography
-            sx={{
-              fontFamily: 'var(--font-archivo-black), sans-serif',
-              fontSize: '1.15rem',
-            }}
+    <header className={styles.header}>
+      <div className={styles.inner}>
+        <Link href="/" className={styles.brand} aria-label="Ramos Store, página inicial">
+          <Image src="/logo-oficial.png" alt="" width={44} height={44} priority />
+          <span className={styles.wordmark}>Ramos Store</span>
+        </Link>
+        <nav className={styles.nav} aria-label="Principal">
+          <Link
+            href="/catalogo"
+            className={styles.link}
+            aria-current={pathname?.startsWith('/catalogo') ? 'page' : undefined}
           >
-            Ramos Store
-          </Typography>
-        </Box>
-        <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-          <Button component={Link} href="/catalogo">
             Catálogo
-          </Button>
-          <Button component={Link} href="/carrinho">
-            <Badge badgeContent={totalQuantity} color="primary">
-              Carrinho
-            </Badge>
-          </Button>
-        </Box>
-      </Toolbar>
-    </AppBar>
+          </Link>
+          <Link
+            href="/carrinho"
+            className={styles.bag}
+            aria-current={pathname === '/carrinho' ? 'page' : undefined}
+            aria-label={`Sacola, ${totalQuantity} ${totalQuantity === 1 ? 'camisa' : 'camisas'}`}
+          >
+            Sacola
+            <span className={styles.count} data-empty={totalQuantity === 0 || undefined}>
+              {totalQuantity}
+            </span>
+          </Link>
+        </nav>
+      </div>
+    </header>
   )
 }

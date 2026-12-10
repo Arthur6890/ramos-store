@@ -1,0 +1,44 @@
+.riso {
+  position: relative;
+  display: grid;
+  isolation: isolate;
+}
+
+.plate,
+.top {
+  grid-area: 1 / 1;
+  white-space: pre-line;
+}
+
+.plate {
+  color: var(--blue);
+  transform: translate(0.045em, 0.035em);
+  transition: transform 320ms var(--ease-out);
+}
+
+.top {
+  mix-blend-mode: multiply;
+}
+
+.ink .top {
+  color: var(--ink);
+}
+
+.pink .top {
+  color: var(--pink);
+}
+
+// Signature: the plates slip further out of register when the reader reaches for them.
+:global(a:hover) .plate,
+:global(a:focus-visible) .plate,
+.riso:hover .plate {
+  transform: translate(0.075em, 0.06em);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plate,
+  :global(a:hover) .plate,
+  .riso:hover .plate {
+    transform: translate(0.045em, 0.035em);
+  }
+}

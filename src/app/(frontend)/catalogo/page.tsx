@@ -1,18 +1,19 @@
-import Box from '@mui/material/Box'
-import Container from '@mui/material/Container'
-import Grid from '@mui/material/Grid'
-import Typography from '@mui/material/Typography'
 import type { Where } from 'payload'
 
+import { AskUs } from '@/components/AskUs'
 import { CatalogFilters } from '@/components/CatalogFilters'
+import { CatalogPagination } from '@/components/CatalogPagination'
 import { JerseyCard } from '@/components/JerseyCard'
+import { RisoText } from '@/components/RisoText'
+import { toCardData } from '@/lib/format'
 import { getPayloadClient } from '@/lib/payload'
-import type { Club, Jersey, Media } from '@/payload-types'
 
 import styles from './catalogo.module.scss'
 
+const PAGE_SIZE = 24
+
 type CatalogoPageProps = {
-  searchParams: Promise<{ club?: string; fitLine?: string; league?: string; q?: string }>
+  searchParams: Promise<{ club?: string; fitLine?: string; league?: string; q?: string; page?: string }>
 }
 
 export default async function CatalogoPage({ searchParams }: CatalogoPageProps) {
@@ -21,8 +22,10 @@ export default async function CatalogoPage({ searchParams }: CatalogoPageProps) 
 
   const { docs: allClubs } = await payload.find({
     collection: 'clubs',
+    depth: 0,
     pagination: false,
     sort: 'name',
+    select: { name: true, league: true },
   })
 
   const leagues = Array.from(new Set(allClubs.map((c) => c.league))).sort()
@@ -31,6 +34,7 @@ export default async function CatalogoPage({ searchParams }: CatalogoPageProps) 
   const selectedLeagues = params.league?.split(',').filter(Boolean) ?? []
   const selectedClubIds = params.club?.split(',').filter(Boolean) ?? []
   const q = params.q?.trim()
+  const page = Math.max(1, Number.parseInt(params.page ?? '1', 10) || 1)
 
   let clubIdsInScope = allClubs.map((c) => String(c.id))
   if (selectedLeagues.length) {
@@ -52,54 +56,60 @@ export default async function CatalogoPage({ searchParams }: CatalogoPageProps) 
     })
   }
 
-  const { docs: jerseys } = await payload.find({
+  const result = await payload.find({
     collection: 'jerseys',
     where: { and },
     depth: 2,
-    pagination: false,
-    sort: '-createdAt',
+    limit: PAGE_SIZE,
+    page,
+    // Newest season first, alphabetical inside it, so page 1 spans many clubs.
+    sort: ['-season', 'name'],
   })
 
-  const cards = jerseys.map((jersey: Jersey) => {
-    const club = jersey.club as Club
-    const firstImage = jersey.images?.[0]?.image as Media | undefined
-    return {
-      id: String(jersey.id),
-      name: jersey.name,
-      clubName: club?.name ?? '',
-      price: jersey.price,
-      imageUrl: firstImage?.url ?? undefined,
-    }
-  })
+  const cards = result.docs.map(toCardData)
+  const filtered = Boolean(q || selectedFitLines.length || selectedLeagues.length || selectedClubIds.length)
+  const countLabel = `${result.totalDocs.toLocaleString('pt-BR')} ${result.totalDocs === 1 ? 'camisa' : 'camisas'}`
 
   return (
-    <Container sx={{ py: 6 }}>
-      <h1 className={styles.heading}>Catálogo</h1>
-      <Grid container spacing={4}>
-        <Grid size={{ xs: 12, sm: 3 }}>
-          <CatalogFilters leagues={leagues} clubs={allClubs.map((c) => ({ id: String(c.id), name: c.name, league: c.league }))} />
-        </Grid>
-        <Grid size={{ xs: 12, sm: 9 }}>
-          {cards.length === 0 ? (
-            <Typography color="text.secondary">
-              Nenhuma Jersey encontrada com esses filtros. Tente remover um filtro ou buscar por
-              outro nome.
-            </Typography>
-          ) : (
-            <Box
-              sx={{
-                display: 'grid',
-                gridTemplateColumns: { xs: '1fr 1fr', md: '1fr 1fr 1fr' },
-                gap: 3,
-              }}
-            >
-              {cards.map((jersey) => (
-                <JerseyCard key={jersey.id} jersey={jersey} />
-              ))}
-            </Box>
-          )}
-        </Grid>
-      </Grid>
-    </Container>
+    <>
+      <div className={styles.page}>
+        <header className={styles.head}>
+          <RisoText as="h1" className={styles.heading}>
+            Catálogo
+          </RisoText>
+          <p className={styles.count} aria-live="polite">
+            {filtered ? `${countLabel} com esses filtros` : countLabel}
+            {result.totalPages > 1 && ` · página ${result.page} de ${result.totalPages}`}
+          </p>
+        </header>
+
+        <div className={styles.layout}>
+          <CatalogFilters
+            leagues={leagues}
+            clubs={allClubs.map((c) => ({ id: String(c.id), name: c.name, league: c.league }))}
+          />
+
+          <div className={styles.results}>
+            {cards.length === 0 ? (
+              <div className={styles.empty}>
+                <p className={styles.emptyTitle}>Nenhuma camisa com esses filtros.</p>
+                <p>Tente tirar um filtro ou buscar por outro nome. Se não achar, chame a gente no WhatsApp abaixo.</p>
+              </div>
+            ) : (
+              <ul className={styles.grid}>
+                {cards.map((jersey, i) => (
+                  <li key={jersey.id}>
+                    <JerseyCard jersey={jersey} priority={i < 4} />
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {result.totalPages > 1 && <CatalogPagination page={result.page ?? 1} totalPages={result.totalPages} />}
+          </div>
+        </div>
+      </div>
+      <AskUs compact />
+    </>
   )
 }

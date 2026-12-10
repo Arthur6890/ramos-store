@@ -1,3 +1,20 @@
+:root {
+  --ink: #242424;
+  --pink: #e42478;
+  --blue: #489ccc;
+  --paper: #f3eee4;
+  --paper-deep: #e8e0d2;
+  --ink-soft: #544d45;
+  --font-display: var(--font-archivo), 'Helvetica Neue', Arial, sans-serif;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --gutter: clamp(1rem, 4vw, 2.5rem);
+  --measure: 1200px;
+
+  // Paper fiber and risograph grain, drawn once and reused.
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.14 0 0 0 0 0.12 0 0 0 0 0.1 0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+  --halftone: radial-gradient(rgba(36, 36, 36, 0.16) 0.9px, transparent 1.2px);
+}
+
 html,
 body {
   margin: 0;
@@ -6,12 +23,29 @@ body {
 
 html {
   height: 100%;
+  scrollbar-color: var(--ink) var(--paper-deep);
 }
 
 body {
   min-height: 100%;
   display: flex;
   flex-direction: column;
+  background: var(--paper);
+  color: var(--ink);
+  caret-color: var(--pink);
+  -webkit-font-smoothing: antialiased;
+}
+
+// The grain sits over everything like the paper itself, never blocking input.
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2000;
+  background-image: var(--grain);
+  opacity: 0.32;
+  mix-blend-mode: multiply;
 }
 
 main {
@@ -20,4 +54,54 @@ main {
 
 * {
   box-sizing: border-box;
+}
+
+::selection {
+  background: var(--pink);
+  color: #fff;
+}
+
+:focus-visible {
+  outline: 3px solid var(--pink);
+  outline-offset: 3px;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.22em;
+  text-decoration-thickness: 2px;
+}
+
+img {
+  max-width: 100%;
+}
+
+// Display voice: Archivo pushed to its condensed width, set in ink.
+.display {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-variation-settings: 'wdth' 62;
+  text-transform: uppercase;
+  line-height: 0.88;
+  letter-spacing: -0.01em;
+  margin: 0;
+  text-wrap: balance;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }
