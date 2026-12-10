@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { cartLineKey, describeOptions } from '@/lib/order/pricing'
 import type { CartItem } from '@/lib/types'
-import { buildOrderMessage } from '@/lib/whatsapp'
+import { buildOrderMessage, buildWhatsAppUrl } from '@/lib/whatsapp'
 
 const base: CartItem = {
   jerseyId: '10',
@@ -55,5 +55,21 @@ describe('buildOrderMessage', () => {
         'Total: R$ 375,00',
       ].join('\n'),
     )
+  })
+})
+
+describe('buildWhatsAppUrl', () => {
+  it('abre o número do vendedor com a mensagem codificada', () => {
+    vi.stubEnv('NEXT_PUBLIC_SELLER_WHATSAPP_NUMBER', '5531999999999')
+    expect(buildWhatsAppUrl('Olá! 2x camisa & patch')).toBe(
+      'https://wa.me/5531999999999?text=Ol%C3%A1!%202x%20camisa%20%26%20patch',
+    )
+    vi.unstubAllEnvs()
+  })
+
+  it('falha sem o número configurado', () => {
+    vi.stubEnv('NEXT_PUBLIC_SELLER_WHATSAPP_NUMBER', '')
+    expect(() => buildWhatsAppUrl('oi')).toThrow(/NEXT_PUBLIC_SELLER_WHATSAPP_NUMBER/)
+    vi.unstubAllEnvs()
   })
 })
