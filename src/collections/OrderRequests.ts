@@ -1,5 +1,9 @@
 import type { CollectionConfig } from 'payload'
 
+import { MAX_QUANTITY } from '@/lib/order/pricing'
+
+import { priceOrderRequest } from './hooks/priceOrderRequest'
+
 export const OrderRequests: CollectionConfig = {
   slug: 'order-requests',
   labels: {
@@ -10,9 +14,13 @@ export const OrderRequests: CollectionConfig = {
     useAsTitle: 'customerName',
     defaultColumns: ['customerName', 'status', 'totalPrice', 'createdAt'],
   },
+  hooks: {
+    beforeValidate: [priceOrderRequest],
+  },
   access: {
-    // Customers submit an Order Request anonymously from the storefront.
-    create: () => true,
+    // Customers order anonymously only through /api/pedido (bot check, then the Local API);
+    // Payload's public REST/GraphQL create stays closed.
+    create: ({ req }) => req.payloadAPI === 'local' || Boolean(req.user),
     // Only the seller can see and manage Order Requests.
     read: ({ req }) => Boolean(req.user),
     update: ({ req }) => Boolean(req.user),
@@ -23,6 +31,7 @@ export const OrderRequests: CollectionConfig = {
       name: 'customerName',
       type: 'text',
       required: true,
+      maxLength: 80,
     },
     {
       name: 'items',
@@ -46,14 +55,20 @@ export const OrderRequests: CollectionConfig = {
           type: 'number',
           required: true,
           min: 1,
+          max: MAX_QUANTITY,
         },
+        { name: 'versaoJogador', label: 'Versão jogador', type: 'checkbox', defaultValue: false },
+        { name: 'mangaLonga', label: 'Manga longa', type: 'checkbox', defaultValue: false },
+        { name: 'patch', label: 'Patch', type: 'checkbox', defaultValue: false },
+        { name: 'personalizacaoNome', label: 'Personalização: nome', type: 'text', maxLength: 15 },
+        { name: 'personalizacaoNumero', label: 'Personalização: número', type: 'text', maxLength: 2 },
         {
           name: 'priceAtOrder',
           type: 'number',
           required: true,
           min: 0,
           admin: {
-            description: 'Preço da Jersey no momento do pedido (snapshot).',
+            description: 'Preço da Jersey mais as opções no momento do pedido, calculado pelo servidor.',
           },
         },
       ],

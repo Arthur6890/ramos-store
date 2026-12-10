@@ -229,8 +229,13 @@ export interface OrderRequest {
     jersey: number | Jersey;
     size: string;
     quantity: number;
+    versaoJogador?: boolean | null;
+    mangaLonga?: boolean | null;
+    patch?: boolean | null;
+    personalizacaoNome?: string | null;
+    personalizacaoNumero?: string | null;
     /**
-     * Preço da Jersey no momento do pedido (snapshot).
+     * Preço da Jersey mais as opções no momento do pedido, calculado pelo servidor.
      */
     priceAtOrder: number;
     id?: string | null;
@@ -427,6 +432,11 @@ export interface OrderRequestsSelect<T extends boolean = true> {
         jersey?: T;
         size?: T;
         quantity?: T;
+        versaoJogador?: T;
+        mangaLonga?: T;
+        patch?: T;
+        personalizacaoNome?: T;
+        personalizacaoNumero?: T;
         priceAtOrder?: T;
         id?: T;
       };

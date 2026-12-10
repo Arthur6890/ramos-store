@@ -43,7 +43,7 @@ export default async function JerseyPage({ params }: { params: Promise<{ id: str
     : []
 
   const specialUrl = whatsAppContactUrl(
-    `Olá! Tenho interesse na ${jersey.name}. Queria saber de outro tamanho ou de versão jogador, manga longa, personalização ou patch.`,
+    `Olá! Tenho interesse na ${jersey.name}. Queria saber de outro tamanho.`,
   )
 
   return (

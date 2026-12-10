@@ -20,7 +20,7 @@ Objetivo: cara de loja profissional de camisas de time, respeitando ADR-0003 (MU
 - [x] Direção visual + `DESIGN.md` via skill `impeccable`
 - [x] Home, Catálogo, Página da Jersey, Carrinho, Header/Footer
 - [x] Chamada "Não achou o que queria? Fale com a gente e veja se está disponível" com link pro WhatsApp (catálogo e/ou fim da home)
-- [~] Seletor de tamanho com "Tamanho especial (consultar)" + opções pagas (jogador, manga longa, personalização, patch) — feito o "Tamanho especial (consultar)"; opções pagas vão pro WhatsApp até os valores serem decididos
+- [~] Seletor de tamanho com "Tamanho especial (consultar)" + opções pagas (jogador, manga longa, personalização, patch) — feito o "Tamanho especial (consultar)"; opções pagas entram na Fase 3
 - [x] Revisão de acessibilidade e responsivo (mobile primeiro — tráfego vem do WhatsApp/Instagram)
 
 ## Fase 3 — Engenharia: segurança, testes, qualidade
@@ -65,6 +65,13 @@ Objetivo: cara de loja profissional de camisas de time, respeitando ADR-0003 (MU
 - Todos os clubes listados pelo fornecedor (+ 53 seleções) entram, mesmo sem camisa. Na loja, clube sem camisa mostra card "Sob consulta" que abre o WhatsApp com "Oi! Vocês têm camisa do <clube>?" (visual na Fase 2).
 - Fluxo: simulação com relatório CSV (criar/atualizar/pulado+motivo) → Arthur revisa → banco local → produção.
 - Seleções (53): África do Sul, Alemanha, Argélia, Argentina, Austrália, Bélgica, Brasil, Cabo Verde, Canadá, Catar, Colômbia, Coreia do Sul, Costa do Marfim, Croácia, Curaçao, Egito, Emirados Árabes Unidos, Equador, Escócia, Espanha, Estados Unidos, França, Gana, Holanda, Inglaterra, Irã, Itália, Japão, Jordânia, Marrocos, México, Noruega, Nova Zelândia, Paraguai, Polônia, Portugal, Tchéquia, Senegal, Suécia, Suíça, Tunísia, Turquia, Uruguai, Nigéria, Haiti, RD Congo, Áustria, Uzbequistão, Panamá, Arábia Saudita, Jamaica, Eslováquia, Irlanda.
+
+### Fase 3 (2026-12-10)
+- Três PRs: (1) pedidos: recálculo no servidor, opções pagas e BotID; (2) CI + E2E; (3) limpezas e auditoria final.
+- O servidor recalcula `priceAtOrder` e `totalPrice` a partir da camisa e das opções; o que o navegador manda não vale. Tamanho precisa estar entre os da camisa.
+- Anti-robô no envio do pedido: Vercel BotID.
+- Opções pagas entram na página da camisa e na sacola: versão jogador (+50), manga longa (+30), personalização (+20) com campos "Nome" e "Número", patch (+15). Vão no pedido salvo e na mensagem do WhatsApp.
+- CI no GitHub Actions com um Postgres temporário no próprio job (migrations + seed pequeno de teste); não toca no Neon.
 
 ## Ordem sugerida
 

@@ -11,6 +11,7 @@ import { type FormEvent, useState } from 'react'
 import { RisoText } from '@/components/RisoText'
 import { useCart } from '@/lib/cart-context'
 import { formatBRL } from '@/lib/format'
+import { cartLineKey, describeOptions, MAX_QUANTITY } from '@/lib/order/pricing'
 import { buildOrderMessage, buildWhatsAppUrl } from '@/lib/whatsapp'
 
 import styles from './carrinho.module.scss'
@@ -27,7 +28,7 @@ export default function CarrinhoPage() {
     setSubmitting(true)
     setError(null)
     try {
-      const res = await fetch('/api/order-requests', {
+      const res = await fetch('/api/pedido', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -37,21 +38,32 @@ export default function CarrinhoPage() {
             jersey: Number(item.jerseyId),
             size: item.size,
             quantity: item.quantity,
-            priceAtOrder: item.unitPrice,
+            versaoJogador: Boolean(item.options?.versaoJogador),
+            mangaLonga: Boolean(item.options?.mangaLonga),
+            patch: Boolean(item.options?.patch),
+            personalizacaoNome: item.options?.personalizacao?.nome,
+            personalizacaoNumero: item.options?.personalizacao?.numero,
           })),
-          totalPrice,
         }),
       })
       if (!res.ok) {
         const body = await res.json().catch(() => null)
         console.error('Falha ao registrar o pedido:', res.status, body)
         // The server refused the cart itself, so retrying won't help.
-        setError('Não deu para registrar este pedido. Chame a gente no WhatsApp que a gente resolve.')
+        setError(
+          body?.error ??
+            'Não deu para registrar este pedido. Chame a gente no WhatsApp que a gente resolve.',
+        )
         setSubmitting(false)
         return
       }
 
-      const message = buildOrderMessage(customerName, items, totalPrice)
+      const saved = (await res.json()) as { totalPrice: number; prices: number[] }
+      const priced = items.map((item, i) => ({
+        ...item,
+        unitPrice: saved.prices[i] ?? item.unitPrice,
+      }))
+      const message = buildOrderMessage(customerName, priced, saved.totalPrice)
       const whatsappUrl = buildWhatsAppUrl(message)
       clear()
       window.location.href = whatsappUrl
@@ -71,7 +83,13 @@ export default function CarrinhoPage() {
         <div className={styles.empty}>
           <p className={styles.emptyTitle}>Sua sacola está vazia.</p>
           <p>Escolha uma camisa no catálogo e ela aparece aqui.</p>
-          <Button component={Link} href="/catalogo" variant="contained" color="primary" size="large">
+          <Button
+            component={Link}
+            href="/catalogo"
+            variant="contained"
+            color="primary"
+            size="large"
+          >
             Ver catálogo
           </Button>
         </div>
@@ -87,52 +105,74 @@ export default function CarrinhoPage() {
 
       <div className={styles.layout}>
         <ul className={styles.items}>
-          {items.map((item) => (
-            <li key={`${item.jerseyId}-${item.size}`} className={styles.item}>
-              <Link href={`/jerseys/${item.jerseyId}`} className={styles.thumb} tabIndex={-1} aria-hidden="true">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={item.imageUrl ?? '/jersey-placeholder.svg'} alt="" width={96} height={96} />
-              </Link>
-              <div className={styles.info}>
-                <p className={styles.club}>{item.clubName}</p>
-                <Link href={`/jerseys/${item.jerseyId}`} className={styles.name}>
-                  {item.name}
+          {items.map((item) => {
+            const key = cartLineKey(item)
+            const extras = describeOptions(item.options ?? {})
+            return (
+              <li key={key} className={styles.item}>
+                <Link
+                  href={`/jerseys/${item.jerseyId}`}
+                  className={styles.thumb}
+                  tabIndex={-1}
+                  aria-hidden="true"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={item.imageUrl ?? '/jersey-placeholder.svg'}
+                    alt=""
+                    width={96}
+                    height={96}
+                  />
                 </Link>
-                <p className={styles.meta}>
-                  Tamanho {item.size} · {formatBRL(item.unitPrice)} cada
-                </p>
-              </div>
-              <div className={styles.controls}>
-                <div className={styles.stepper} role="group" aria-label={`Quantidade de ${item.name}, ${item.size}`}>
+                <div className={styles.info}>
+                  <p className={styles.club}>{item.clubName}</p>
+                  <Link href={`/jerseys/${item.jerseyId}`} className={styles.name}>
+                    {item.name}
+                  </Link>
+                  <p className={styles.meta}>
+                    Tamanho {item.size} · {formatBRL(item.unitPrice)} cada
+                  </p>
+                  {extras.length > 0 && <p className={styles.extras}>{extras.join(' · ')}</p>}
+                </div>
+                <div className={styles.controls}>
+                  <div
+                    className={styles.stepper}
+                    role="group"
+                    aria-label={`Quantidade de ${item.name}, ${item.size}`}
+                  >
+                    <button
+                      type="button"
+                      aria-label="Diminuir"
+                      disabled={item.quantity <= 1}
+                      onClick={() => updateQuantity(key, item.quantity - 1)}
+                    >
+                      <RemoveIcon fontSize="small" />
+                    </button>
+                    <output>{item.quantity}</output>
+                    <button
+                      type="button"
+                      aria-label="Aumentar"
+                      disabled={item.quantity >= MAX_QUANTITY}
+                      onClick={() => updateQuantity(key, item.quantity + 1)}
+                    >
+                      <AddIcon fontSize="small" />
+                    </button>
+                  </div>
+                  <span className={styles.lineTotal}>
+                    {formatBRL(item.unitPrice * item.quantity)}
+                  </span>
                   <button
                     type="button"
-                    aria-label="Diminuir"
-                    disabled={item.quantity <= 1}
-                    onClick={() => updateQuantity(item.jerseyId, item.size, Math.max(1, item.quantity - 1))}
+                    className={styles.remove}
+                    aria-label={`Tirar ${item.name}, ${item.size}, da sacola`}
+                    onClick={() => removeItem(key)}
                   >
-                    <RemoveIcon fontSize="small" />
-                  </button>
-                  <output>{item.quantity}</output>
-                  <button
-                    type="button"
-                    aria-label="Aumentar"
-                    onClick={() => updateQuantity(item.jerseyId, item.size, item.quantity + 1)}
-                  >
-                    <AddIcon fontSize="small" />
+                    <CloseIcon fontSize="small" />
                   </button>
                 </div>
-                <span className={styles.lineTotal}>{formatBRL(item.unitPrice * item.quantity)}</span>
-                <button
-                  type="button"
-                  className={styles.remove}
-                  aria-label={`Tirar ${item.name}, ${item.size}, da sacola`}
-                  onClick={() => removeItem(item.jerseyId, item.size)}
-                >
-                  <CloseIcon fontSize="small" />
-                </button>
-              </div>
-            </li>
-          ))}
+              </li>
+            )
+          })}
         </ul>
 
         <form className={styles.summary} onSubmit={handleCompleteOrder}>
@@ -166,7 +206,9 @@ export default function CarrinhoPage() {
           >
             {submitting ? 'Abrindo o WhatsApp…' : 'Fechar pedido no WhatsApp'}
           </Button>
-          <p className={styles.hint}>A sacola vira uma mensagem pronta para a gente confirmar disponibilidade e pagamento.</p>
+          <p className={styles.hint}>
+            A sacola vira uma mensagem pronta para a gente confirmar disponibilidade e pagamento.
+          </p>
         </form>
       </div>
     </div>
