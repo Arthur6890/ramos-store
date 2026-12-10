@@ -6,10 +6,12 @@ export function normalizeSearch(text: string) {
   return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 }
 
+const MAX_WORDS = 8
+
 // translate() é nativo do Postgres; unaccent precisaria de extensão no Neon.
-// shortcut: só os acentos do português/espanhol; acrescentar aqui se o catálogo ganhar outros (ø, ł...).
-const ACCENTED = 'ÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇÑáàâãäéèêëíìîïóòôõöúùûüçñ'
-const PLAIN = 'AAAAAEEEEIIIIOOOOOUUUUCNaaaaaeeeeiiiiooooouuuucn'
+// shortcut: só os acentos latinos mais comuns; acrescentar aqui se o catálogo ganhar outros (ł, ő...).
+const ACCENTED = 'ÁÀÂÃÄÅÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇÑÝáàâãäåéèêëíìîïóòôõöúùûüçñýÿ'
+const PLAIN = 'AAAAAAEEEEIIIIOOOOOUUUUCNYaaaaaaeeeeiiiiooooouuuucnyy'
 
 /**
  * Filtro do catálogo para a busca `q`: cada palavra precisa aparecer no nome da camisa
@@ -21,7 +23,8 @@ export async function catalogSearchWhere(
   q: string,
   clubs: { id: string | number; name: string }[],
 ): Promise<Where> {
-  const words = normalizeSearch(q).split(/\s+/).filter(Boolean)
+  // Poucas palavras distintas bastam; o limite evita uma URL gigante virar uma query enorme.
+  const words = [...new Set(normalizeSearch(q).split(/\s+/).filter(Boolean))].slice(0, MAX_WORDS)
   if (!words.length) return {}
 
   const table = payload.db.tables.jerseys
