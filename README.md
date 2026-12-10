@@ -64,6 +64,35 @@ repita o `migrate` apontando `DATABASE_URL` pra connection string do Neon (ex: v
 `vercel env pull .env.vercel-prod --environment=production` e um `DATABASE_URL=... npm run
 payload -- migrate`), ou rode como parte do processo de deploy.
 
+## Importar o catálogo do fornecedor
+
+Clubes, escudos e camisas vêm do catálogo do fornecedor (catalogooesportivo.online). O comando
+copia tudo pro nosso banco e Blob: o site nunca consulta o fornecedor.
+
+1. Salve o JSON do catálogo (`{ "data": { leagues, teams, models, ... } }`) em `data/catalog.json`
+   (a pasta `data/` é ignorada pelo git). O Cloudflare do fornecedor bloqueia script: pegue pelo navegador.
+2. Simule e revise o relatório `data/import-report.csv` (ação, clube, nome, motivo):
+   ```bash
+   npm run seed:supplier -- --file data/catalog.json --dry-run
+   ```
+3. Importe. Em banco remoto o comando pede pra digitar `IMPORTAR`:
+   ```bash
+   npm run seed:supplier -- --file data/catalog.json
+   ```
+
+Regras (detalhes em `docs/ROADMAP.md`, Fase 1):
+
+- Preço sempre pela regra da loja (`src/lib/supplier-import/price.ts`), nunca o do fornecedor.
+- Ficam de fora: conjuntos de treino, regatas, modelos inativos e a manga longa que tem versão de manga curta.
+- Times de "Alternativos" entram na liga "Outros".
+- Re-executável: casa camisas pelo `supplierId`. Modelo novo é criado; existente tem nome, edição,
+  temporada, tamanhos, preço e descrição atualizados (a foto não). Edições feitas no admin nesses
+  campos são sobrescritas. Camisas cadastradas à mão (sem `supplierId`) nunca são tocadas, e
+  modelos que saíram do catálogo continuam na loja.
+- Com `BLOB_READ_WRITE_TOKEN` as imagens vão pro Vercel Blob; sem ele, pra `media/` local. Pra
+  testar numa branch do Neon sem sujar o Blob de produção: `BLOB_READ_WRITE_TOKEN= npm run seed:supplier ...`.
+- Falhas (imagem 404 etc.) são listadas no fim; rodar de novo tenta o que faltou, inclusive escudos.
+
 ## Deploy (Vercel)
 
 O banco de produção é um Neon provisionado via Vercel Marketplace (`vercel integration add

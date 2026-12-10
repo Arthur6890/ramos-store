@@ -45,14 +45,14 @@ export const Jerseys: CollectionConfig = {
         { label: 'Home', value: 'home' },
         { label: 'Away', value: 'away' },
         { label: 'Third / Alternate', value: 'third' },
+        { label: 'Especial', value: 'especial' },
       ],
     },
     {
       name: 'season',
       type: 'text',
-      required: true,
       admin: {
-        description: 'Ex: "2024/25"',
+        description: 'Ex: "2024/25". Vazio quando o fornecedor não informa.',
       },
     },
     {
@@ -69,7 +69,7 @@ export const Jerseys: CollectionConfig = {
       type: 'select',
       hasMany: true,
       required: true,
-      options: ['PP', 'P', 'M', 'G', 'GG', 'XG'].map((size) => ({ label: size, value: size })),
+      options: ['PP', 'P', 'M', 'G', 'GG', 'XG', 'Infantil'].map((size) => ({ label: size, value: size })),
     },
     {
       name: 'images',
@@ -88,6 +88,17 @@ export const Jerseys: CollectionConfig = {
     {
       name: 'description',
       type: 'textarea',
+    },
+    {
+      name: 'supplierId',
+      type: 'text',
+      unique: true,
+      index: true,
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+        description: 'Id do modelo no catálogo do fornecedor (preenchido pelo seed:supplier).',
+      },
     },
   ],
 }
