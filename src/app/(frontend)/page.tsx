@@ -39,8 +39,15 @@ export default async function HomePage() {
       },
       sort: '-season',
     }),
-    // Imports land club by club, so scan ids only and keep one jersey per club.
-    payload.find({ collection: 'jerseys', depth: 0, pagination: false, sort: '-createdAt', select: { club: true } }),
+    // Current season only ("2026", "2026/27"); imports land club by club, so scan ids and keep one per club.
+    payload.find({
+      collection: 'jerseys',
+      depth: 0,
+      pagination: false,
+      where: { season: { like: String(new Date().getFullYear()) } },
+      sort: '-createdAt',
+      select: { club: true },
+    }),
     payload.find({ collection: 'clubs', depth: 0, pagination: false, select: { league: true } }),
     payload.find({ collection: 'testimonials', pagination: false }),
   ])
