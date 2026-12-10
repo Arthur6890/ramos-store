@@ -6,6 +6,7 @@ import { CatalogFilters } from '@/components/CatalogFilters'
 import { CatalogPagination } from '@/components/CatalogPagination'
 import { JerseyCard } from '@/components/JerseyCard'
 import { RisoText } from '@/components/RisoText'
+import { catalogSearchWhere } from '@/lib/catalog-search'
 import { toCardData } from '@/lib/format'
 import { getPayloadClient } from '@/lib/payload'
 
@@ -56,14 +57,7 @@ export default async function CatalogoPage({ searchParams }: CatalogoPageProps) 
   const and: Where[] = [{ club: { in: clubIdsInScope } }]
   if (selectedFitLines.length) and.push({ fitLine: { in: selectedFitLines } })
 
-  if (q) {
-    const matchingClubIds = allClubs
-      .filter((c) => c.name.toLowerCase().includes(q.toLowerCase()))
-      .map((c) => String(c.id))
-    and.push({
-      or: [{ name: { contains: q } }, { club: { in: matchingClubIds } }],
-    })
-  }
+  if (q) and.push(await catalogSearchWhere(payload, q, allClubs))
 
   const result = await payload.find({
     collection: 'jerseys',
