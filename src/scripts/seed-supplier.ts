@@ -91,6 +91,10 @@ async function main() {
   const { getPayload } = await import('payload')
   const { default: config } = await import('@/payload.config')
   const payload = await getPayload({ config: await config })
+  // O pooler do Neon encerra conexões ociosas; sem este listener o pg derruba o processo.
+  ;(payload.db as unknown as { pool: import('pg').Pool }).pool.on('error', (e) =>
+    console.error('conexão do banco encerrada (o pool reconecta):', e.message),
+  )
 
   const existing = await loadExisting(payload)
   const plan = planImport(catalog, existing)
