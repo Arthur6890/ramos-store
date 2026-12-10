@@ -3,7 +3,7 @@
 import Autocomplete from '@mui/material/Autocomplete'
 import TextField from '@mui/material/TextField'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
+import { useMemo, useState, useTransition } from 'react'
 
 import styles from './CatalogFilters.module.scss'
 
@@ -25,7 +25,6 @@ export function CatalogFilters({ leagues, clubs }: { leagues: string[]; clubs: C
   const selectedLeagues = searchParams.get('league')?.split(',').filter(Boolean) ?? []
   const selectedClubIds = searchParams.get('club')?.split(',').filter(Boolean) ?? []
   const [q, setQ] = useState(searchParams.get('q') ?? '')
-  const debounce = useRef<ReturnType<typeof setTimeout>>(undefined)
 
   // Navigating within /catalogo (header link, back button) keeps this mounted.
   const urlQ = searchParams.get('q') ?? ''
@@ -35,26 +34,24 @@ export function CatalogFilters({ leagues, clubs }: { leagues: string[]; clubs: C
     setQ(urlQ)
   }
 
+  // Facets apply at once; the text search only on submit, so other filters keep the last submitted `q`.
   function updateParam(key: string, value: string) {
-    clearTimeout(debounce.current)
-    // Read the live URL: the debounced search fires after other filters may have changed.
-    const params = new URLSearchParams(window.location.search)
+    const params = new URLSearchParams(searchParams.toString())
     if (value) params.set(key, value)
     else params.delete(key)
-    // A pending search is cancelled above, so carry what is typed along with this filter.
-    const typed = key === 'q' ? value : q.trim()
-    if (typed) params.set('q', typed)
-    else params.delete('q')
     params.delete('page') // a new filter starts from the first page
-    // Our own search update must not reset what the user kept typing meanwhile.
-    setSyncedQ(typed)
     const query = params.toString()
     startTransition(() => {
       router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
     })
   }
 
-  useEffect(() => () => clearTimeout(debounce.current), [])
+  function submitSearch() {
+    const value = q.trim()
+    // Our own search update must not reset what the user types while it loads.
+    setSyncedQ(value)
+    updateParam('q', value)
+  }
 
   function toggle(key: string, selected: string[], value: string) {
     const next = selected.includes(value) ? selected.filter((v) => v !== value) : [...selected, value]
@@ -70,22 +67,30 @@ export function CatalogFilters({ leagues, clubs }: { leagues: string[]; clubs: C
 
   return (
     <aside className={styles.aside} aria-busy={pending} data-pending={pending || undefined}>
-      <form className={styles.search} role="search" onSubmit={(e) => e.preventDefault()}>
+      <form
+        className={styles.search}
+        role="search"
+        onSubmit={(e) => {
+          e.preventDefault()
+          submitSearch()
+        }}
+      >
         <label htmlFor="filtro-busca" className={styles.label}>
           Buscar
         </label>
-        <input
-          id="filtro-busca"
-          type="search"
-          placeholder="Clube, seleção ou modelo"
-          value={q}
-          onChange={(e) => {
-            const value = e.target.value
-            setQ(value)
-            clearTimeout(debounce.current)
-            debounce.current = setTimeout(() => updateParam('q', value.trim()), 350)
-          }}
-        />
+        <div className={styles.searchRow}>
+          <input
+            id="filtro-busca"
+            type="search"
+            enterKeyHint="search"
+            placeholder="Clube, seleção ou modelo"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+          />
+          <button type="submit" className={styles.searchButton}>
+            Buscar
+          </button>
+        </div>
       </form>
 
       {/* On phones the facets fold away under one toggle so results stay near the top. */}
@@ -153,7 +158,6 @@ export function CatalogFilters({ leagues, clubs }: { leagues: string[]; clubs: C
           type="button"
           className={styles.clear}
           onClick={() => {
-            clearTimeout(debounce.current)
             setQ('')
             setSyncedQ('')
             startTransition(() => router.replace(pathname, { scroll: false }))

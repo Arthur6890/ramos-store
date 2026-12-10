@@ -26,6 +26,8 @@
 }
 
 .search input {
+  flex: 1;
+  min-width: 0;
   width: 100%;
   min-height: 50px;
   padding: 0 0.85rem;
@@ -39,6 +41,32 @@
   &::placeholder {
     color: #6b645b;
   }
+
+  &:focus-visible {
+    outline: 3px solid var(--pink);
+    outline-offset: 2px;
+  }
+}
+
+.searchRow {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.searchButton {
+  flex: none;
+  min-height: 50px;
+  padding: 0 1rem;
+  border: 2px solid var(--ink);
+  border-radius: 2px;
+  background: var(--ink);
+  color: #fbf8f2;
+  font: inherit;
+  font-weight: 800;
+  font-variation-settings: 'wdth' 75;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  cursor: pointer;
 
   &:focus-visible {
     outline: 3px solid var(--pink);
