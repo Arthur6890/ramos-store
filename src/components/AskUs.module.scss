@@ -1,0 +1,70 @@
+// A full sheet printed in pink, halftone grain showing through.
+.section {
+  position: relative;
+  background-color: var(--pink);
+  background-image: var(--halftone);
+  background-size: 5px 5px;
+  color: #fff;
+  border-top: 2px solid var(--ink);
+  padding: clamp(2.75rem, 7vw, 5rem) var(--gutter);
+  overflow: hidden;
+}
+
+.compact {
+  padding-block: clamp(2rem, 5vw, 3rem);
+}
+
+.inner {
+  position: relative;
+  max-width: var(--measure);
+  margin: 0 auto;
+  display: grid;
+  gap: 1.5rem;
+
+  @media (min-width: 900px) {
+    grid-template-columns: auto 1fr;
+    align-items: end;
+    gap: 3rem;
+  }
+}
+
+// On the pink sheet the heading prints in ink with the blue plate behind.
+.heading {
+  font-size: clamp(3.5rem, 13vw, 8rem);
+}
+
+.copy {
+  max-width: 38ch;
+
+  p {
+    margin: 0 0 1.25rem;
+    font-size: 1.2rem;
+    line-height: 1.5;
+    font-weight: 700;
+  }
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 54px;
+  padding: 0 1.4rem;
+  background: var(--ink);
+  color: #fff;
+  text-decoration: none;
+  font-weight: 800;
+  font-variation-settings: 'wdth' 75;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  font-size: 1.05rem;
+  box-shadow: 5px 5px 0 var(--blue);
+  transition: box-shadow 220ms var(--ease-out);
+
+  &:hover {
+    box-shadow: 8px 7px 0 var(--blue);
+  }
+
+  &:focus-visible {
+    outline-color: #fff;
+  }
+}

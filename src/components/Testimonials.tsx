@@ -1,3 +1,4 @@
+import { RisoText } from './RisoText'
 import styles from './Testimonials.module.scss'
 
 export type TestimonialData = {
@@ -6,19 +7,22 @@ export type TestimonialData = {
   customerName: string
 }
 
+// Only real quotes added by the seller; the section hides while there are none.
 export function Testimonials({ testimonials }: { testimonials: TestimonialData[] }) {
   if (testimonials.length === 0) return null
 
   return (
     <section className={styles.section}>
       <div className={styles.inner}>
-        <h2 className={styles.heading}>Quem já comprou</h2>
+        <RisoText as="h2" className={styles.heading}>
+          Quem já comprou
+        </RisoText>
         <div className={styles.grid}>
           {testimonials.map((testimonial) => (
-            <div className={styles.card} key={testimonial.id}>
-              <p className={styles.quote}>{testimonial.quote}</p>
-              <p className={styles.customerName}>{testimonial.customerName}</p>
-            </div>
+            <figure className={styles.quote} key={testimonial.id}>
+              <blockquote>{testimonial.quote}</blockquote>
+              <figcaption>{testimonial.customerName}</figcaption>
+            </figure>
           ))}
         </div>
       </div>

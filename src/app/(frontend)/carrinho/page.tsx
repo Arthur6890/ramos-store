@@ -1,28 +1,28 @@
 'use client'
 
+import AddIcon from '@mui/icons-material/Add'
+import CloseIcon from '@mui/icons-material/Close'
+import RemoveIcon from '@mui/icons-material/Remove'
 import Button from '@mui/material/Button'
-import Container from '@mui/material/Container'
-import IconButton from '@mui/material/IconButton'
-import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
-import Typography from '@mui/material/Typography'
 import Link from 'next/link'
-import { useState } from 'react'
+import { type FormEvent, useState } from 'react'
 
+import { RisoText } from '@/components/RisoText'
 import { useCart } from '@/lib/cart-context'
+import { formatBRL } from '@/lib/format'
 import { buildOrderMessage, buildWhatsAppUrl } from '@/lib/whatsapp'
 
-function formatBRL(value: number) {
-  return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-}
+import styles from './carrinho.module.scss'
 
 export default function CarrinhoPage() {
-  const { items, removeItem, updateQuantity, totalPrice, clear } = useCart()
+  const { items, removeItem, updateQuantity, totalPrice, totalQuantity, clear } = useCart()
   const [customerName, setCustomerName] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  async function handleCompleteOrder() {
+  async function handleCompleteOrder(e: FormEvent) {
+    e.preventDefault()
     if (!customerName.trim() || items.length === 0) return
     setSubmitting(true)
     setError(null)
@@ -33,7 +33,8 @@ export default function CarrinhoPage() {
         body: JSON.stringify({
           customerName,
           items: items.map((item) => ({
-            jersey: item.jerseyId,
+            // The relationship field validates numeric ids; the cart stores them as strings.
+            jersey: Number(item.jerseyId),
             size: item.size,
             quantity: item.quantity,
             priceAtOrder: item.unitPrice,
@@ -44,7 +45,10 @@ export default function CarrinhoPage() {
       if (!res.ok) {
         const body = await res.json().catch(() => null)
         console.error('Falha ao registrar o pedido:', res.status, body)
-        throw new Error('Falha ao registrar o pedido')
+        // The server refused the cart itself, so retrying won't help.
+        setError('Não deu para registrar este pedido. Chame a gente no WhatsApp que a gente resolve.')
+        setSubmitting(false)
+        return
       }
 
       const message = buildOrderMessage(customerName, items, totalPrice)
@@ -53,99 +57,118 @@ export default function CarrinhoPage() {
       window.location.href = whatsappUrl
     } catch (err) {
       console.error('Falha ao completar pedido:', err)
-      setError('Não foi possível completar o pedido. Tente novamente.')
+      setError('Não conseguimos registrar o pedido. Confira a conexão e tente de novo.')
       setSubmitting(false)
     }
   }
 
   if (items.length === 0) {
     return (
-      <Container sx={{ py: 6 }}>
-        <Typography variant="h4" component="h1" gutterBottom>
-          Carrinho
-        </Typography>
-        <Typography color="text.secondary" sx={{ mb: 2 }}>
-          Seu carrinho está vazio.
-        </Typography>
-        <Button component={Link} href="/catalogo" variant="contained">
-          Ver catálogo
-        </Button>
-      </Container>
+      <div className={styles.page}>
+        <RisoText as="h1" className={styles.heading}>
+          Sacola
+        </RisoText>
+        <div className={styles.empty}>
+          <p className={styles.emptyTitle}>Sua sacola está vazia.</p>
+          <p>Escolha uma camisa no catálogo e ela aparece aqui.</p>
+          <Button component={Link} href="/catalogo" variant="contained" color="primary" size="large">
+            Ver catálogo
+          </Button>
+        </div>
+      </div>
     )
   }
 
   return (
-    <Container sx={{ py: 6, maxWidth: 720 }}>
-      <Typography variant="h4" component="h1" gutterBottom>
-        Carrinho
-      </Typography>
+    <div className={styles.page}>
+      <RisoText as="h1" className={styles.heading}>
+        Sacola
+      </RisoText>
 
-      <Stack spacing={2} sx={{ mb: 4 }}>
-        {items.map((item) => (
-          <Stack
-            key={`${item.jerseyId}-${item.size}`}
-            direction="row"
-            sx={{
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              borderBottom: '1px solid',
-              borderColor: 'divider',
-              pb: 2,
-            }}
+      <div className={styles.layout}>
+        <ul className={styles.items}>
+          {items.map((item) => (
+            <li key={`${item.jerseyId}-${item.size}`} className={styles.item}>
+              <Link href={`/jerseys/${item.jerseyId}`} className={styles.thumb} tabIndex={-1} aria-hidden="true">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={item.imageUrl ?? '/jersey-placeholder.svg'} alt="" width={96} height={96} />
+              </Link>
+              <div className={styles.info}>
+                <p className={styles.club}>{item.clubName}</p>
+                <Link href={`/jerseys/${item.jerseyId}`} className={styles.name}>
+                  {item.name}
+                </Link>
+                <p className={styles.meta}>
+                  Tamanho {item.size} · {formatBRL(item.unitPrice)} cada
+                </p>
+              </div>
+              <div className={styles.controls}>
+                <div className={styles.stepper} role="group" aria-label={`Quantidade de ${item.name}, ${item.size}`}>
+                  <button
+                    type="button"
+                    aria-label="Diminuir"
+                    disabled={item.quantity <= 1}
+                    onClick={() => updateQuantity(item.jerseyId, item.size, Math.max(1, item.quantity - 1))}
+                  >
+                    <RemoveIcon fontSize="small" />
+                  </button>
+                  <output>{item.quantity}</output>
+                  <button
+                    type="button"
+                    aria-label="Aumentar"
+                    onClick={() => updateQuantity(item.jerseyId, item.size, item.quantity + 1)}
+                  >
+                    <AddIcon fontSize="small" />
+                  </button>
+                </div>
+                <span className={styles.lineTotal}>{formatBRL(item.unitPrice * item.quantity)}</span>
+                <button
+                  type="button"
+                  className={styles.remove}
+                  aria-label={`Tirar ${item.name}, ${item.size}, da sacola`}
+                  onClick={() => removeItem(item.jerseyId, item.size)}
+                >
+                  <CloseIcon fontSize="small" />
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+
+        <form className={styles.summary} onSubmit={handleCompleteOrder}>
+          <div className={styles.total}>
+            <span>
+              Total · {totalQuantity} {totalQuantity === 1 ? 'camisa' : 'camisas'}
+            </span>
+            <strong>{formatBRL(totalPrice)}</strong>
+          </div>
+          <p className={styles.freight}>Frete combinado no WhatsApp, para todo o Brasil.</p>
+          <TextField
+            label="Seu nome"
+            value={customerName}
+            onChange={(e) => setCustomerName(e.target.value)}
+            required
+            autoComplete="name"
+            fullWidth
+          />
+          {error && (
+            <p className={styles.error} role="alert">
+              {error}
+            </p>
+          )}
+          <Button
+            type="submit"
+            variant="contained"
+            color="primary"
+            size="large"
+            disabled={submitting || !customerName.trim()}
+            fullWidth
           >
-            <Stack>
-              <Typography variant="subtitle1">{item.name}</Typography>
-              <Typography variant="body2" color="text.secondary">
-                {item.clubName} · Tamanho {item.size}
-              </Typography>
-            </Stack>
-            <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
-              <TextField
-                type="number"
-                size="small"
-                value={item.quantity}
-                onChange={(e) =>
-                  updateQuantity(item.jerseyId, item.size, Math.max(1, Number(e.target.value)))
-                }
-                sx={{ width: 80 }}
-                slotProps={{ htmlInput: { min: 1 } }}
-              />
-              <Typography sx={{ minWidth: 100, textAlign: 'right' }}>
-                {formatBRL(item.unitPrice * item.quantity)}
-              </Typography>
-              <IconButton
-                aria-label="Remover"
-                onClick={() => removeItem(item.jerseyId, item.size)}
-              >
-                ✕
-              </IconButton>
-            </Stack>
-          </Stack>
-        ))}
-      </Stack>
-
-      <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 4 }}>
-        <Typography variant="h6">Total</Typography>
-        <Typography variant="h6">{formatBRL(totalPrice)}</Typography>
-      </Stack>
-
-      <Stack spacing={2}>
-        <TextField
-          label="Seu nome"
-          value={customerName}
-          onChange={(e) => setCustomerName(e.target.value)}
-          required
-        />
-        {error && <Typography color="error">{error}</Typography>}
-        <Button
-          variant="contained"
-          size="large"
-          onClick={handleCompleteOrder}
-          disabled={submitting || !customerName.trim()}
-        >
-          Completar pedido via WhatsApp
-        </Button>
-      </Stack>
-    </Container>
+            {submitting ? 'Abrindo o WhatsApp…' : 'Fechar pedido no WhatsApp'}
+          </Button>
+          <p className={styles.hint}>A sacola vira uma mensagem pronta para a gente confirmar disponibilidade e pagamento.</p>
+        </form>
+      </div>
+    </div>
   )
 }

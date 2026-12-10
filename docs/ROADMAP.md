@@ -7,21 +7,21 @@ Decisões tomadas no grilling ficam registradas em "Decisões"; as estruturais v
 
 Objetivo: carregar Clubs, Jerseys e imagens sem cadastrar um por um no admin.
 
-- [ ] Definir fonte dos dados (planilha/CSV/JSON) e de onde vêm as imagens
-- [ ] Script `src/seed/` rodando via Payload Local API (`getPayload` + `payload.create`), idempotente (upsert por chave natural)
-- [ ] Upload das imagens para Media (Vercel Blob em prod, disco local em dev)
-- [ ] Comando `npm run seed` + instrução no README
-- [ ] Teste de integração do parser/validação dos dados
+- [x] Definir fonte dos dados (planilha/CSV/JSON) e de onde vêm as imagens
+- [x] Script `src/seed/` rodando via Payload Local API (`getPayload` + `payload.create`), idempotente (upsert por chave natural)
+- [x] Upload das imagens para Media (Vercel Blob em prod, disco local em dev)
+- [x] Comando `npm run seed` + instrução no README
+- [x] Teste de integração do parser/validação dos dados
 
 ## Fase 2 — Repaginada visual (impeccable)
 
 Objetivo: cara de loja profissional de camisas de time, respeitando ADR-0003 (MUI + Sass) e ADR-0005 (brand assets).
 
-- [ ] Direção visual + `DESIGN.md` via skill `impeccable`
-- [ ] Home, Catálogo, Página da Jersey, Carrinho, Header/Footer
-- [ ] Chamada "Não achou o que queria? Fale com a gente e veja se está disponível" com link pro WhatsApp (catálogo e/ou fim da home)
-- [ ] Seletor de tamanho com "Tamanho especial (consultar)" + opções pagas (jogador, manga longa, personalização, patch)
-- [ ] Revisão de acessibilidade e responsivo (mobile primeiro — tráfego vem do WhatsApp/Instagram)
+- [x] Direção visual + `DESIGN.md` via skill `impeccable`
+- [x] Home, Catálogo, Página da Jersey, Carrinho, Header/Footer
+- [x] Chamada "Não achou o que queria? Fale com a gente e veja se está disponível" com link pro WhatsApp (catálogo e/ou fim da home)
+- [~] Seletor de tamanho com "Tamanho especial (consultar)" + opções pagas (jogador, manga longa, personalização, patch) — feito o "Tamanho especial (consultar)"; opções pagas vão pro WhatsApp até os valores serem decididos
+- [x] Revisão de acessibilidade e responsivo (mobile primeiro — tráfego vem do WhatsApp/Instagram)
 
 ## Fase 3 — Engenharia: segurança, testes, qualidade
 

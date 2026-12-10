@@ -1,0 +1,240 @@
+.page {
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: clamp(1.5rem, 4vw, 3rem) var(--gutter) clamp(3rem, 6vw, 5rem);
+}
+
+.heading {
+  font-size: clamp(3.5rem, 12vw, 7rem);
+  padding-bottom: 1rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 2px solid var(--ink);
+}
+
+.layout {
+  display: grid;
+  gap: 2rem;
+
+  @media (min-width: 900px) {
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 3rem;
+    align-items: start;
+  }
+}
+
+.items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr);
+  grid-template-areas:
+    'thumb info'
+    'controls controls';
+  gap: 0.75rem 1rem;
+  padding: 1rem 0;
+  border-bottom: 2px solid var(--ink);
+
+  @media (min-width: 640px) {
+    grid-template-columns: 96px minmax(0, 1fr) auto;
+    grid-template-areas: 'thumb info controls';
+    align-items: center;
+  }
+}
+
+.thumb {
+  grid-area: thumb;
+
+  img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border: 2px solid var(--ink);
+  }
+}
+
+.info {
+  grid-area: info;
+  min-width: 0;
+}
+
+.club {
+  margin: 0;
+  font-weight: 900;
+  font-variation-settings: 'wdth' 70;
+  text-transform: uppercase;
+  font-size: 1.05rem;
+}
+
+.name {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--ink);
+  font-weight: 600;
+  line-height: 1.3;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.meta {
+  margin: 0.25rem 0 0;
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+}
+
+.controls {
+  grid-area: controls;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.stepper {
+  display: inline-flex;
+  border: 2px solid var(--ink);
+  background: #fbf8f2;
+
+  button {
+    width: 44px;
+    min-height: 44px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background: rgba(72, 156, 204, 0.25);
+    }
+
+    &:disabled {
+      color: #a59d92;
+      cursor: not-allowed;
+    }
+  }
+
+  output {
+    display: grid;
+    place-items: center;
+    min-width: 40px;
+    border-inline: 2px solid var(--ink);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.lineTotal {
+  margin-left: auto;
+  min-width: 5.5rem;
+  text-align: right;
+  font-weight: 900;
+  font-variation-settings: 'wdth' 70;
+  font-size: 1.3rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.remove {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(228, 36, 120, 0.15);
+    color: #b3123f;
+  }
+}
+
+// The order slip: printed on white stock with the blue plate behind.
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.25rem;
+  background: #fbf8f2;
+  border: 2px solid var(--ink);
+
+  box-shadow: 8px 8px 0 var(--blue);
+
+  @media (min-width: 900px) {
+    position: sticky;
+    top: 84px;
+  }
+}
+
+.total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 2px solid var(--ink);
+
+  span {
+    font-weight: 800;
+    font-variation-settings: 'wdth' 75;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+
+  strong {
+    font-weight: 900;
+    font-variation-settings: 'wdth' 62;
+    font-size: 2.6rem;
+    line-height: 1;
+    color: var(--pink);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.freight,
+.hint {
+  margin: 0;
+  color: var(--ink-soft);
+  line-height: 1.45;
+  font-size: 0.95rem;
+}
+
+.error {
+  margin: 0;
+  font-weight: 700;
+  color: #b3123f;
+}
+
+.empty {
+  max-width: 32rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+
+  p {
+    margin: 0;
+    color: var(--ink-soft);
+    line-height: 1.5;
+  }
+
+  a {
+    margin-top: 0.75rem;
+  }
+}
+
+.emptyTitle {
+  font-weight: 900;
+  font-variation-settings: 'wdth' 70;
+  text-transform: uppercase;
+  font-size: 1.6rem;
+  color: var(--ink) !important;
+}

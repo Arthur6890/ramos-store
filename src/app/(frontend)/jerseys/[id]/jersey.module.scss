@@ -1,24 +1,140 @@
+.page {
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: 1rem var(--gutter) clamp(3rem, 6vw, 5rem);
+}
+
+.crumbs {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-height: 44px;
+  margin-bottom: 0.5rem;
+  font-weight: 700;
+  font-size: 0.95rem;
+
+  a {
+    color: var(--ink-soft);
+  }
+}
+
+.layout {
+  display: grid;
+  gap: 1.75rem;
+
+  @media (min-width: 900px) {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    gap: 3rem;
+    align-items: start;
+  }
+}
+
+// The photo printed onto the page over a blue plate.
+.photo {
+  border: 2px solid var(--ink);
+  background: #e9e6e1;
+  box-shadow: 8px 8px 0 var(--blue);
+
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    object-fit: cover;
+  }
+}
+
+.thumbs {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.6rem;
+
+  img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border: 2px solid var(--ink);
+  }
+}
+
+.details {
+  @media (min-width: 900px) {
+    position: sticky;
+    top: 84px;
+  }
+}
+
 .club {
-  font-size: 0.9rem;
-  color: #66696c;
-  margin: 0 0 0.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  font-weight: 900;
+  font-variation-settings: 'wdth' 70;
+  text-transform: uppercase;
+  font-size: 1.3rem;
+  letter-spacing: 0.02em;
+
+  img {
+    width: 36px;
+    height: 36px;
+    object-fit: contain;
+  }
 }
 
 .name {
-  font-size: clamp(1.75rem, 4vw, 2.25rem);
-  color: #242424;
-  margin: 0 0 0.75rem;
+  margin: 0.6rem 0 0;
+  font-size: clamp(1.5rem, 3.4vw, 2.1rem);
+  line-height: 1.15;
+  font-weight: 700;
+  text-wrap: balance;
+}
+
+.facts {
+  margin: 0.4rem 0 0;
+  color: var(--ink-soft);
+  font-weight: 600;
 }
 
 .price {
-  font-family: var(--font-archivo-black), sans-serif;
-  font-size: 2rem;
-  color: #e42478;
-  margin: 0 0 1.5rem;
+  font-size: clamp(4rem, 14vw, 6rem);
+  margin: 1rem 0 1.25rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .description {
-  color: #242424;
   max-width: 60ch;
-  margin: 0 0 2rem;
+  margin: 0 0 1.5rem;
+  line-height: 1.55;
+}
+
+.more {
+  border-top: 2px solid var(--ink);
+  background: var(--paper-deep);
+  padding: clamp(2.5rem, 6vw, 4rem) var(--gutter);
+}
+
+.moreInner {
+  max-width: var(--measure);
+  margin: 0 auto;
+}
+
+.moreTitle {
+  font-size: clamp(2.6rem, 8vw, 4.5rem);
+  margin-bottom: 1.5rem;
+}
+
+.moreGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.1rem 0.9rem;
+
+  @media (min-width: 760px) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.5rem 1.2rem;
+  }
 }
