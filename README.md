@@ -92,6 +92,9 @@ Regras (detalhes em `docs/ROADMAP.md`, Fase 1):
 - Com `BLOB_READ_WRITE_TOKEN` as imagens vão pro Vercel Blob; sem ele, pra `media/` local. Pra
   testar numa branch do Neon sem sujar o Blob de produção: `BLOB_READ_WRITE_TOKEN= npm run seed:supplier ...`.
 - Falhas (imagem 404 etc.) são listadas no fim; rodar de novo tenta o que faltou, inclusive escudos.
+- Desde 2026-12-10 o fornecedor responde 401 pras imagens que hospeda em `/api/escudos/` (as do
+  Shopify seguem abertas). `--images-dir media` usa a cópia local de mesmo nome quando o download
+  falha (ex.: a pasta `media/` de uma importação de teste feita sem `BLOB_READ_WRITE_TOKEN`).
 
 ## Deploy (Vercel)
 
