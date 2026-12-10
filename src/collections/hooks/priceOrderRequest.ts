@@ -29,7 +29,10 @@ export const priceOrderRequest: CollectionBeforeValidateHook = async ({ data, op
 
   const priced = await Promise.all(
     items.map(async (item) => {
-      const jerseyId = Number(typeof item.jersey === 'object' ? (item.jersey as { id?: unknown })?.id : item.jersey)
+      if (!item || typeof item !== 'object') refuse('Um item do pedido veio vazio.')
+      const jerseyId = Number(
+        typeof item.jersey === 'object' ? (item.jersey as { id?: unknown })?.id : item.jersey,
+      )
       if (!Number.isInteger(jerseyId)) refuse('Camisa inválida no pedido.')
       const jersey = await req.payload
         .findByID({ collection: 'jerseys', id: jerseyId, depth: 0, req })
@@ -48,11 +51,14 @@ export const priceOrderRequest: CollectionBeforeValidateHook = async ({ data, op
       }
 
       const nome = typeof item.personalizacaoNome === 'string' ? item.personalizacaoNome.trim() : ''
-      const numero = typeof item.personalizacaoNumero === 'string' ? item.personalizacaoNumero.trim() : ''
+      const numero =
+        typeof item.personalizacaoNumero === 'string' ? item.personalizacaoNumero.trim() : ''
       const personalizacao = nome || numero ? { nome, numero } : null
       if (personalizacao) {
-        if (!nome || nome.length > 15) refuse('O nome da personalização precisa ter de 1 a 15 letras.')
-        if (!/^\d{1,2}$/.test(numero)) refuse('O número da personalização precisa ter 1 ou 2 dígitos.')
+        if (!nome || nome.length > 15)
+          refuse('O nome da personalização precisa ter de 1 a 15 letras.')
+        if (!/^\d{1,2}$/.test(numero))
+          refuse('O número da personalização precisa ter 1 ou 2 dígitos.')
       }
 
       const options = {
@@ -79,7 +85,9 @@ export const priceOrderRequest: CollectionBeforeValidateHook = async ({ data, op
   return {
     ...data,
     items: priced,
-    totalPrice: orderTotal(priced.map((i) => ({ unitPrice: i.priceAtOrder, quantity: i.quantity }))),
+    totalPrice: orderTotal(
+      priced.map((i) => ({ unitPrice: i.priceAtOrder, quantity: i.quantity })),
+    ),
     status: 'pending',
   }
 }

@@ -42,7 +42,10 @@ export function AddToCartForm({
   specialUrl,
 }: Props) {
   const { addItem } = useCart()
-  const [size, setSize] = useState(sizes.length === 1 ? sizes[0] : '')
+  // Jerseys without listed sizes (kids kits) settle the size in the WhatsApp chat.
+  const [size, setSize] = useState(
+    sizes.length === 0 ? 'A combinar' : sizes.length === 1 ? sizes[0] : '',
+  )
   const [quantity, setQuantity] = useState(1)
   const [added, setAdded] = useState<string | null>(null)
   const [missingSize, setMissingSize] = useState(false)
@@ -80,9 +83,7 @@ export function AddToCartForm({
     setPersonalizacaoError(null)
     addItem({ jerseyId, name, clubName, size, quantity, unitPrice: each, imageUrl, options })
     const extras = describeOptions(options)
-    setAdded(
-      `${quantity} × ${size}${extras.length ? ` (${extras.join(', ')})` : ''}`,
-    )
+    setAdded(`${quantity} × ${size}${extras.length ? ` (${extras.join(', ')})` : ''}`)
   }
 
   return (
@@ -177,11 +178,10 @@ export function AddToCartForm({
               Número
               <input
                 value={numero}
-                maxLength={2}
                 inputMode="numeric"
                 pattern="\d{1,2}"
                 autoComplete="off"
-                onChange={(e) => setNumero(e.target.value.replace(/\D/g, ''))}
+                onChange={(e) => setNumero(e.target.value.replace(/\D/g, '').slice(0, 2))}
                 aria-invalid={Boolean(personalizacaoError) && !/^\d{1,2}$/.test(numero)}
               />
             </label>

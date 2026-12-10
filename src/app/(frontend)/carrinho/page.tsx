@@ -51,14 +51,18 @@ export default function CarrinhoPage() {
         console.error('Falha ao registrar o pedido:', res.status, body)
         // The server refused the cart itself, so retrying won't help.
         setError(
-          'Não deu para registrar este pedido. Chame a gente no WhatsApp que a gente resolve.',
+          body?.error ??
+            'Não deu para registrar este pedido. Chame a gente no WhatsApp que a gente resolve.',
         )
         setSubmitting(false)
         return
       }
 
       const saved = (await res.json()) as { totalPrice: number; prices: number[] }
-      const priced = items.map((item, i) => ({ ...item, unitPrice: saved.prices[i] ?? item.unitPrice }))
+      const priced = items.map((item, i) => ({
+        ...item,
+        unitPrice: saved.prices[i] ?? item.unitPrice,
+      }))
       const message = buildOrderMessage(customerName, priced, saved.totalPrice)
       const whatsappUrl = buildWhatsAppUrl(message)
       clear()
