@@ -115,6 +115,17 @@ describe('planImport', () => {
     ])
   })
 
+  it('importa manga longa quando a de manga curta está inativa', () => {
+    const plan = planImport(
+      catalog([
+        model('curta', 'Camisa Flamengo Home 2026/27', 't-fla', { active: false }),
+        model('longa', 'Camisa Flamengo Home Manga Longa 2026/27'),
+      ]),
+      empty,
+    )
+    expect(plan.jerseys.map((j) => j.action)).toEqual(['skip', 'create'])
+  })
+
   it('reaproveita clube existente pelo nome normalizado e corrige nomes do fornecedor', () => {
     const plan = planImport(
       catalog([], [{ id: 't-stu', name: 'Sttugart ', league: 'br', logo: '', active: true }]),

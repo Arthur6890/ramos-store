@@ -113,7 +113,7 @@ export function planImport(catalog: SupplierCatalog, existing: ExistingData): Im
     )
   }
   const shortSleeve = new Set(
-    models.filter((m) => !/Manga Longa/i.test(m.name)).map((m) => `${m.teamId}|${normalize(m.name)}`),
+    models.filter((m) => m.active && !/Manga Longa/i.test(m.name)).map((m) => `${m.teamId}|${normalize(m.name)}`),
   )
 
   const bySupplierId = new Map(existing.jerseys.filter((j) => j.supplierId).map((j) => [j.supplierId!, j]))

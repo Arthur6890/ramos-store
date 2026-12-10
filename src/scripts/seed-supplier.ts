@@ -42,8 +42,8 @@ function readCatalog(raw: string): SupplierCatalog {
 }
 
 async function confirmRemoteDatabase() {
-  const host = new URL(process.env.DATABASE_URL ?? '').hostname
-  if (['localhost', '127.0.0.1', '::1'].includes(host)) return
+  const host = new URL(process.env.DATABASE_URL!).hostname
+  if (['localhost', '127.0.0.1', '[::1]'].includes(host)) return
   const rl = createInterface({ input: process.stdin, output: process.stdout })
   const answer = await rl.question(`Banco remoto (${host}). Digite IMPORTAR para gravar: `)
   rl.close()
@@ -67,11 +67,12 @@ async function uploadImage(payload: Payload, url: string, alt: string): Promise<
   return media.id
 }
 
-async function loadExisting(payload: Payload): Promise<ExistingData> {
+async function loadExisting(payload: Payload): Promise<ExistingData & { clubsWithoutLogo: Set<number> }> {
   const clubs = await payload.find({ collection: 'clubs', pagination: false, depth: 0 })
   const jerseys = await payload.find({ collection: 'jerseys', pagination: false, depth: 0 })
   return {
     clubs: clubs.docs.map((c) => ({ id: c.id, name: c.name })),
+    clubsWithoutLogo: new Set(clubs.docs.filter((c) => !c.logo).map((c) => c.id)),
     jerseys: jerseys.docs.map((j) => ({ id: j.id, supplierId: j.supplierId })),
   }
 }
@@ -83,6 +84,7 @@ async function main() {
   } catch {
     // sem .env: usa as variáveis já exportadas
   }
+  if (!process.env.DATABASE_URL) throw new Error('Defina DATABASE_URL (no .env ou no ambiente).')
 
   const catalog = readCatalog(await fs.readFile(args.file, 'utf8'))
   // Import dinâmico: o config lê process.env ao ser avaliado, depois do loadEnvFile.
@@ -90,7 +92,8 @@ async function main() {
   const { default: config } = await import('@/payload.config')
   const payload = await getPayload({ config: await config })
 
-  const plan = planImport(catalog, await loadExisting(payload))
+  const existing = await loadExisting(payload)
+  const plan = planImport(catalog, existing)
   await fs.mkdir(path.dirname(args.out), { recursive: true })
   await fs.writeFile(args.out, toCsv(plan), 'utf8')
 
@@ -107,23 +110,29 @@ async function main() {
 
   const clubIds = new Map<string, number>()
   for (const club of plan.clubs) {
-    if (club.action === 'keep') {
-      clubIds.set(club.name, club.existingId!)
-      continue
-    }
+    const needsLogo = club.action === 'create' || existing.clubsWithoutLogo.has(club.existingId!)
     let logo: number | undefined
-    if (club.logoUrl) {
+    if (needsLogo && club.logoUrl) {
       try {
         logo = await uploadImage(payload, club.logoUrl, `Escudo ${club.name}`)
       } catch (e) {
         failures.push(`escudo ${club.name}: ${(e as Error).message}`)
       }
     }
-    const created = await payload.create({
-      collection: 'clubs',
-      data: { name: club.name, league: club.league, logo },
-    })
-    clubIds.set(club.name, created.id)
+    try {
+      if (club.action === 'keep') {
+        if (logo) await payload.update({ collection: 'clubs', id: club.existingId!, data: { logo } })
+        clubIds.set(club.name, club.existingId!)
+      } else {
+        const created = await payload.create({
+          collection: 'clubs',
+          data: { name: club.name, league: club.league, logo },
+        })
+        clubIds.set(club.name, created.id)
+      }
+    } catch (e) {
+      failures.push(`clube ${club.name}: ${(e as Error).message}`)
+    }
   }
 
   const work = plan.jerseys.filter(
@@ -133,21 +142,26 @@ async function main() {
     await Promise.all(
       work.slice(i, i + BATCH).map(async (j) => {
         const { imageUrl, description, ...fields } = j.data
+        const club = clubIds.get(j.club)
+        if (!club) return failures.push(`${j.supplierId} ${fields.name}: clube ${j.club} não foi criado`)
         const data = {
           ...fields,
           ...(description ? { description } : {}),
           supplierId: j.supplierId,
-          club: clubIds.get(j.club)!,
+          club,
         }
+        let image: number | undefined
         try {
           if (j.action === 'update') {
             await payload.update({ collection: 'jerseys', id: j.existingId!, data })
           } else {
-            const image = await uploadImage(payload, imageUrl, fields.name)
+            image = await uploadImage(payload, imageUrl, fields.name)
             await payload.create({ collection: 'jerseys', data: { ...data, images: [{ image }] } })
           }
         } catch (e) {
           failures.push(`${j.supplierId} ${fields.name}: ${(e as Error).message}`)
+          // Sem isso a imagem fica órfã e é reenviada a cada nova execução.
+          if (image) await payload.delete({ collection: 'media', id: image }).catch(() => {})
         }
       }),
     )
