@@ -1,3 +1,4 @@
+import { describeOptions } from './order/pricing'
 import type { CartItem } from './types'
 
 function formatBRL(value: number) {
@@ -5,9 +6,11 @@ function formatBRL(value: number) {
 }
 
 export function buildOrderMessage(customerName: string, items: CartItem[], totalPrice: number) {
-  const lines = items.map(
-    (item) => `- ${item.quantity}x ${item.name} (${item.size}) - ${formatBRL(item.unitPrice * item.quantity)}`,
-  )
+  const lines = items.map((item) => {
+    const options = describeOptions(item.options ?? {})
+    const extras = options.length ? ` + ${options.join(', ')}` : ''
+    return `- ${item.quantity}x ${item.name} (${item.size})${extras} - ${formatBRL(item.unitPrice * item.quantity)}`
+  })
 
   return [
     `Olá! Gostaria de confirmar meu pedido, ${customerName}:`,

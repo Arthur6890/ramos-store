@@ -1,3 +1,5 @@
+import type { ItemOptions } from './order/pricing'
+
 export type CartItem = {
   jerseyId: string
   name: string
@@ -6,4 +8,6 @@ export type CartItem = {
   quantity: number
   unitPrice: number
   imageUrl?: string
+  /** Paid options; unitPrice already includes them. */
+  options?: ItemOptions
 }

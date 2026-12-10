@@ -33,6 +33,7 @@
     "@payloadcms/storage-vercel-blob": "^3.89.0",
     "@payloadcms/ui": "3.89.0",
     "@vercel/blob": "^2.8.0",
+    "botid": "^1.5.15",
     "cross-env": "^7.0.3",
     "dotenv": "16.4.7",
     "graphql": "^16.8.1",

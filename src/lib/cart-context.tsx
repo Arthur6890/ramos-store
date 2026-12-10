@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react'
 
+import { cartLineKey, MAX_QUANTITY } from './order/pricing'
 import type { CartItem } from './types'
 
 const STORAGE_KEY = 'ramos-store-cart'
@@ -9,18 +10,15 @@ const STORAGE_KEY = 'ramos-store-cart'
 type CartContextValue = {
   items: CartItem[]
   addItem: (item: CartItem) => void
-  removeItem: (jerseyId: string, size: string) => void
-  updateQuantity: (jerseyId: string, size: string, quantity: number) => void
+  /** Lines are keyed by cartLineKey: same jersey and size with other options is another line. */
+  removeItem: (key: string) => void
+  updateQuantity: (key: string, quantity: number) => void
   clear: () => void
   totalPrice: number
   totalQuantity: number
 }
 
 const CartContext = createContext<CartContextValue | null>(null)
-
-function lineKey(jerseyId: string, size: string) {
-  return `${jerseyId}::${size}`
-}
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([])
@@ -50,27 +48,24 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const addItem = (item: CartItem) => {
     setItems((current) => {
-      const key = lineKey(item.jerseyId, item.size)
-      const existing = current.find((i) => lineKey(i.jerseyId, i.size) === key)
+      const key = cartLineKey(item)
+      const existing = current.find((i) => cartLineKey(i) === key)
       if (existing) {
         return current.map((i) =>
-          lineKey(i.jerseyId, i.size) === key ? { ...i, quantity: i.quantity + item.quantity } : i,
+          cartLineKey(i) === key ? { ...i, quantity: Math.min(MAX_QUANTITY, i.quantity + item.quantity) } : i,
         )
       }
       return [...current, item]
     })
   }
 
-  const removeItem = (jerseyId: string, size: string) => {
-    setItems((current) => current.filter((i) => lineKey(i.jerseyId, i.size) !== lineKey(jerseyId, size)))
+  const removeItem = (key: string) => {
+    setItems((current) => current.filter((i) => cartLineKey(i) !== key))
   }
 
-  const updateQuantity = (jerseyId: string, size: string, quantity: number) => {
-    setItems((current) =>
-      current.map((i) =>
-        lineKey(i.jerseyId, i.size) === lineKey(jerseyId, size) ? { ...i, quantity } : i,
-      ),
-    )
+  const updateQuantity = (key: string, quantity: number) => {
+    const clamped = Math.min(MAX_QUANTITY, Math.max(1, quantity))
+    setItems((current) => current.map((i) => (cartLineKey(i) === key ? { ...i, quantity: clamped } : i)))
   }
 
   const clear = () => setItems([])
