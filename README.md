@@ -33,8 +33,9 @@ e [ADR-0003](./docs/adr/0003-mui-with-sass-modules-for-bespoke-ui.md).
 - **Clubs**: nome + `league` (Serie A, Premier League, etc.) — ver [CONTEXT.md](./CONTEXT.md#language).
 - **Jerseys**: catálogo — Club, Fit Line, edição, temporada, tamanhos, preço, imagens.
 - **OrderRequests** (`order-requests`): snapshot do Cart + status (Pending → Contacted →
-  Completed/Cancelled). Criado publicamente pelo storefront ao completar um pedido; só o
-  admin lê/atualiza.
+  Completed/Cancelled). A sacola cria o pedido por `POST /api/pedido` (com Vercel BotID), que
+  recalcula preços e total no servidor; o create público do REST/GraphQL do Payload fica
+  fechado. Só o admin lê/atualiza.
 
 ## Estrutura do frontend
 
@@ -44,6 +45,16 @@ e [ADR-0003](./docs/adr/0003-mui-with-sass-modules-for-bespoke-ui.md).
 - `/jerseys/[id]` — página de produto, escolha de tamanho/quantidade.
 - `/carrinho` — carrinho (estado client-side/localStorage), cria o Order Request e
   redireciona para o WhatsApp do vendedor.
+
+## Testes e CI
+
+- `npm run test:int`: Vitest (regras de preço, mensagem do WhatsApp, busca, pedido e controle
+  de acesso). Os testes que usam o banco rodam contra o `DATABASE_URL` do `.env`.
+- `npm run test:e2e`: Playwright, home e compra completa (catálogo → sacola → WhatsApp) e o
+  admin. Num Postgres vazio, rode antes `npm run payload -- migrate` e `npm run seed:test`
+  (uma camisa de teste; recusa bancos do Neon).
+- O CI (`.github/workflows/ci.yml`) roda lint, typecheck, build, `seed:test`, `test:int` e
+  `test:e2e` em todo PR e push na `main`, com um Postgres temporário no próprio job.
 
 ## Migrations
 
