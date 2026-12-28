@@ -1,6 +1,5 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
-import { vercelBlobStorage } from '@payloadcms/storage-vercel-blob'
 import path from 'path'
 import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
@@ -12,6 +11,7 @@ import { Clubs } from './collections/Clubs'
 import { Jerseys } from './collections/Jerseys'
 import { OrderRequests } from './collections/OrderRequests'
 import { Testimonials } from './collections/Testimonials'
+import { mediaStorage } from './lib/media-storage'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -35,16 +35,5 @@ export default buildConfig({
     },
   }),
   sharp,
-  plugins: [
-    // Vercel's filesystem is ephemeral in production, so Jersey images need
-    // cloud storage there. Locally (no token set) uploads fall back to disk.
-    ...(process.env.BLOB_READ_WRITE_TOKEN
-      ? [
-          vercelBlobStorage({
-            collections: { media: true },
-            token: process.env.BLOB_READ_WRITE_TOKEN,
-          }),
-        ]
-      : []),
-  ],
+  plugins: mediaStorage(process.env.BLOB_READ_WRITE_TOKEN),
 })
